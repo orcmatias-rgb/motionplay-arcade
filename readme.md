@@ -11,7 +11,9 @@ Sirve el directorio por HTTP local, por ejemplo `python3 -m http.server 8000`, y
 - Seis objetos positivos tridimensionales hechos con geometría original: regalo, esfera, bastón, estrella, campana y regalo dorado.
 - Carbón travieso como objeto negativo. Al tocarlo, resta 50 puntos, con aviso visible. Si cae, no quita una vida.
 - Puntos iniciales por objeto: 10, 15, 20, 50 o 100. Siguen siendo constantes en `christmas-objects.js`.
-- Fondo original de taller navideño en `workshop.svg` e identidad MotionPlay Arcade.
+- Taller navideño original en `workshop.svg`, nieve y luces animadas, cámara en esquina e identidad MotionPlay Arcade.
+- Cuenta regresiva visual y sonora de 3, 2, 1 antes de cada partida.
+- Efectos originales sintetizados con Web Audio para rescates y carbón, con destellos y partículas mejoradas.
 
 ## Verificación
 

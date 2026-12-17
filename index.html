@@ -12,9 +12,11 @@
     <div id="game-container">
         <div id="brand">MOTIONPLAY <span>ARCADE</span><small>CHRISTMAS RESCUE</small></div>
         <div id="background"></div>
+        <div id="snow" aria-hidden="true"></div>
         <canvas id="game-canvas"></canvas>
         <video id="video" playsinline></video>
         <canvas id="hand-canvas"></canvas>
+        <div id="camera-label">CÁMARA EN VIVO <span>●</span></div>
         <div id="info-container">
             <div id="score-container">PUNTOS <span id="score">0</span></div>
             <div id="lives-container">VIDAS <span id="lives">5</span></div>
@@ -40,6 +42,8 @@
             <p>Iniciando la cámara y el seguimiento de manos</p>
         </div>
         <div id="hit-notice" aria-live="polite"></div>
+        <div id="danger-flash" aria-hidden="true"></div>
+        <div id="countdown" role="status" aria-live="assertive" hidden></div>
         <div id="attribution">Basado en <a href="https://github.com/collidingScopes/fruit-ninja" target="_blank" rel="noopener">Fruit Ninja de CollidingScopes</a></div>
     </div>
 </body>
@@ -49,5 +53,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 
 <script src="christmas-objects.js"></script>
+<script src="arcade-audio.js"></script>
 <script src="game.js"></script>
 </html>
