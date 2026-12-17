@@ -4,17 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MotionPlay Arcade · Christmas Rescue</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=backdrops-1">
 
     <meta name="description" content="Rescata la Navidad con tus manos en MotionPlay Arcade.">
 </head>
 <body>
     <div id="game-container">
         <div id="brand">MOTIONPLAY <span>ARCADE</span><small>CHRISTMAS RESCUE</small></div>
-        <div id="background"></div>
+        <div id="background" aria-hidden="true"><div class="backdrop-layer is-visible"></div><div class="backdrop-layer"></div></div>
         <div id="ambient-characters" aria-hidden="true">
-            <img class="visitor visitor-elf" src="visitor-elf.svg" alt="">
-            <img class="visitor visitor-santa" src="visitor-santa.svg" alt="">
+            <img class="visitor visitor-elf" src="visitor-elf-premium.png" alt="">
+            <img class="visitor visitor-santa" src="santa-premium.png" alt="">
             <div class="tree-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <div id="snow" aria-hidden="true"></div>
@@ -29,22 +29,49 @@
             <div id="timer-container">TIEMPO <span id="timer">2:00</span></div>
         </div>
         <div id="power-banner" aria-live="polite"></div>
+        <div id="visitor-message" role="status" aria-live="polite"></div>
+        <div id="power-timers" aria-live="off"></div>
+        <div id="power-visual" aria-hidden="true"></div>
+        <button id="sound-button" type="button" aria-pressed="false">♫ ACTIVAR MÚSICA</button>
 
         <div id="start-screen">
-            <div class="eyebrow">MOTIONPLAY ARCADE PRESENTA</div>
-            <h1>CHRISTMAS<br>RESCUE</h1>
-            <h2>¡SALVA LA NAVIDAD!</h2>
-            <p>Rescata regalos con tu mano y descubre los poderes de Santa, Rudolph y tiempo lento.</p>
-            <p>Evita el carbón y a Don Musgo. Tienes 2 minutos para salvar la Navidad.</p>
-            <p class="photo-notice">Durante la partida tomaremos una foto de recuerdo. Al final podrás verla.</p>
-            <label class="gallery-consent"><input id="gallery-consent" type="checkbox"> Autorizo guardar mi foto en este computador y mostrarla en la galería de la feria. Si soy menor, tengo permiso de mi apoderado.</label>
-            <button id="start-button">JUGAR AHORA</button>
+            <div class="rules-shell">
+                <header class="rules-header">
+                    <div><div class="eyebrow">MOTIONPLAY ARCADE PRESENTA</div><h1>CHRISTMAS RESCUE</h1><p>¡Rescata regalos y salva la Navidad!</p></div>
+                    <div class="rules-host"><img src="santa-rules-presenter.png" alt="El Viejito Pascuero presenta las reglas"><p><strong>¡Ho, ho, ho!</strong><br>Rescata las fichas brillantes, esquiva a Don Musgo y posa para la foto final.</p></div>
+                    <div class="rules-facts"><span>⏱ <strong id="rules-duration">2 MINUTOS</strong> POR PARTIDA</span><span>☝ <strong>UNA MANO</strong> PARA JUGAR</span></div>
+                </header>
+                <div class="rules-body">
+                    <section class="rules-group"><h2>✦ ATRAPA ESTAS FICHAS · SUMAN PUNTOS</h2><div id="rules-positive" class="rules-cards rules-positive"></div></section>
+                    <div class="rules-secondary">
+                        <section class="rules-group rules-danger-group"><h2>⚠ EVITA · RESTAN PUNTOS</h2><div id="rules-negative" class="rules-cards rules-negative"></div></section>
+                        <section class="rules-group rules-power-group"><h2>✧ PODERES ESPECIALES</h2><div id="rules-powers" class="rules-cards rules-powers"></div></section>
+                    </div>
+                    <div class="rules-howto">
+                        <div class="rules-hand"><span class="rules-step-icon">☝</span><div><strong>Mueve una mano frente a la cámara</strong><small>Desliza el dedo por las fichas. La partida comienza después de 3, 2, 1.</small></div></div>
+                        <div class="rules-photo"><svg viewBox="0 0 76 56" role="img" aria-label="Rostro y hombros centrados dentro de la cámara"><rect x="2" y="2" width="72" height="52" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="22" r="9" fill="currentColor"/><path d="M19 47c2-11 10-16 19-16s17 5 19 16" fill="currentColor"/></svg><div><strong>Al terminar, prepárate para la foto</strong><small>Habrá una foto sorpresa. Para la foto final, centra rostro y hombros, mira al lente y sonríe durante la cuenta 3, 2, 1. Podrás descargar ambas.</small></div></div>
+                    </div>
+                </div>
+                <button id="start-button">¡JUGAR AHORA!</button>
+            </div>
         </div>
         
         <div id="game-over">
             <h1>¡SALVASTE LA NAVIDAD!</h1>
-            <div id="final-photo-frame" hidden><img id="final-photo" alt="Foto de recuerdo tomada durante la partida"></div>
+            <div id="final-photos">
+                <figure class="final-photo-frame" id="final-photo-frame" hidden>
+                    <img id="final-photo" alt="Foto sorpresa tomada durante la partida">
+                    <figcaption>FOTO SORPRESA</figcaption>
+                    <a id="download-final-photo" class="photo-download" download="motionplay-foto-sorpresa.jpg" aria-label="Descargar foto sorpresa" title="Descargar foto sorpresa">↓ <span>DESCARGAR</span></a>
+                </figure>
+                <figure class="final-photo-frame" id="posed-photo-frame" hidden>
+                    <img id="posed-photo" alt="Foto posada tomada al terminar la partida">
+                    <figcaption>FOTO FINAL</figcaption>
+                    <a id="download-posed-photo" class="photo-download" download="motionplay-foto-final.jpg" aria-label="Descargar foto final" title="Descargar foto final">↓ <span>DESCARGAR</span></a>
+                </figure>
+            </div>
             <p>Puntuación final: <span id="final-score">0</span></p>
+            <p id="result-award" aria-live="polite"></p>
             <button id="restart-button">NUEVA PARTIDA</button>
         </div>
         <div id="gallery-screen" hidden>
@@ -62,6 +89,11 @@
         <div id="hit-notice" aria-live="polite"></div>
         <div id="danger-flash" aria-hidden="true"></div>
         <div id="countdown" role="status" aria-live="assertive" hidden></div>
+        <div id="photo-stage" role="status" aria-live="assertive" hidden>
+            <h2>¡PREPÁRATE PARA LA FOTO!</h2>
+            <p id="photo-stage-hint">Centra rostro y hombros, mira al lente y sonríe</p>
+            <div id="photo-stage-count">3</div>
+        </div>
         <div id="attribution">Basado en <a href="https://github.com/collidingScopes/fruit-ninja" target="_blank" rel="noopener">Fruit Ninja de CollidingScopes</a></div>
     </div>
 </body>
@@ -74,6 +106,8 @@
 <script src="arcade-logic.js"></script>
 <script src="gallery-store.js"></script>
 <script src="christmas-objects.js"></script>
+<script src="rules-guide.js"></script>
 <script src="arcade-audio.js"></script>
+<script src="visitor-dialogue.js"></script>
 <script src="game.js"></script>
 </html>

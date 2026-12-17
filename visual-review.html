@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MotionPlay Arcade · Revisión visual</title>
+<style>
+* { box-sizing:border-box } body { margin:0; background:radial-gradient(circle at 50% 20%,#215d70,#102c3c 70%); color:#fff3d8; font-family:Trebuchet MS,Arial,sans-serif; overflow:hidden }
+h1 { position:absolute; z-index:2; top:10px; left:50%; transform:translateX(-50%); margin:0; font-size:clamp(18px,2.6vw,32px); letter-spacing:.1em; text-align:center; text-shadow:0 3px 10px #061d27 }
+#review { width:100vw; height:100vh; display:block }
+#labels { position:absolute; inset:7% 2% 2%; display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(3,1fr); pointer-events:none }
+#labels div { align-self:end; justify-self:center; padding:5px 10px; border:1px solid #f7d98c8a; border-radius:999px; background:#0b3549cc; font-weight:900; font-size:clamp(11px,1.2vw,16px); text-align:center; white-space:nowrap }
+@media(max-width:700px) { #labels div { white-space:normal } }
+</style>
+</head>
+<body>
+<h1>REVISIÓN VISUAL · OBJETOS NAVIDEÑOS</h1>
+<canvas id="review"></canvas><div id="labels"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="arcade-config.js"></script><script src="christmas-objects.js"></script>
+<script>
+const scene = new THREE.Scene(), canvas = document.getElementById('review');
+const renderer = new THREE.WebGLRenderer({canvas,alpha:true,antialias:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+const camera = new THREE.PerspectiveCamera(55,1,.1,100);
+camera.position.z = 25;
+scene.add(new THREE.AmbientLight(0xffffff,.75));
+const warm = new THREE.DirectionalLight(0xffd69b,1.1); warm.position.set(-5,8,12); scene.add(warm);
+const cool = new THREE.DirectionalLight(0xa9dfff,.65); cool.position.set(7,-3,-4); scene.add(cool);
+const objects = ChristmasObjects.types.map((type,i) => {
+    const object = type.make();
+    object.position.set((i%4-1.5)*6.8,(1-Math.floor(i/4))*6.1,0);
+    if (type.negative) object.scale.setScalar(.75);
+    scene.add(object);
+    const label=document.createElement('div'); label.textContent=type.name; document.getElementById('labels').append(label);
+    return {object,type};
+});
+function resize() { const w=innerWidth,h=innerHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.position.z=Math.max(25, 23 / camera.aspect); camera.updateProjectionMatrix(); }
+addEventListener('resize',resize); resize();
+function frame(t) { objects.forEach(({object,type},i)=>{ if (!type.negative) object.rotation.y = Math.sin(t*.0004+i)*.4; object.rotation.z = Math.sin(t*.0006+i)*.09; }); renderer.render(scene,camera); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -28,7 +28,7 @@ const ArcadeLogic = (() => {
     function chooseObjectIndex(config, random = Math.random) {
         const roll = random();
         if (roll < config.negativeChance) return random() < config.donMusgoShare ? 7 : 6;
-        if (roll < config.negativeChance + config.powerChance) return 8 + Math.floor(random() * 3);
+        if (roll < config.negativeChance + config.powerChance) return 8 + Math.floor(random() * 4);
         return Math.floor(random() * 6);
     }
 

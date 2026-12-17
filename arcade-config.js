@@ -1,16 +1,21 @@
 // Change these values for the event; no build step is required.
 const MotionPlayConfig = Object.freeze({
     durationSeconds: 120,
+    backdropIntervalSeconds: 20,
     coalPenalty: 20,
     donMusgoPenalty: 100,
     spawnIntervalMs: 1250,
     minimumSpawnIntervalMs: 650,
-    negativeChance: 0.25,
+    negativeChance: 0.16,
     donMusgoShare: 0.4,
-    powerChance: 0.09,
+    powerChance: 0.08,
     slowSeconds: 4,
+    speedSeconds: 6,
     rudolphSeconds: 8,
+    // Set prize thresholds for the event; null disables that prize announcement.
+    prizeThresholds: { bronze: null, silver: null, gold: null, grand: null },
     galleryIdleSeconds: 60,
     hitRadiusPixels: 42,
     minimumSwipeDistancePixels: 8
 });
+if (typeof module !== 'undefined') module.exports = MotionPlayConfig;

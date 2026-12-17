@@ -2,6 +2,26 @@
 const GalleryStore = (() => {
     const databaseName = 'motionplay-gallery';
     const limit = 40;
+    const scoreOrder = (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0) || b.id - a.id;
+    function photosFor(entry) {
+        const images = typeof entry.images === 'object' && entry.images ? entry.images : { spontaneous: entry.image };
+        return [
+            { kind: 'spontaneous', label: 'Durante el juego', image: images.spontaneous },
+            { kind: 'posed', label: 'Foto final', image: images.posed }
+        ].filter(photo => typeof photo.image === 'string' && photo.image.startsWith('data:image/'));
+    }
+    function arrange(photos, offset = 0, rotatingSlots = 3) {
+        const leaders = [...photos].sort(scoreOrder).slice(0, 3);
+        const leaderIds = new Set(leaders.map(photo => photo.id));
+        const others = photos.filter(photo => !leaderIds.has(photo.id)).sort((a, b) => b.id - a.id);
+        const rotating = Array.from({ length: Math.min(rotatingSlots, others.length) }, (_, index) => others[(offset + index) % others.length]);
+        return { leaders, others, rotating };
+    }
+    function retained(photos, maximum = limit) {
+        const { leaders, others } = arrange(photos);
+        const pinned = leaders.slice(0, maximum);
+        return [...pinned, ...others.slice(0, maximum - pinned.length)];
+    }
     function open() {
         return new Promise((resolve, reject) => {
             if (!window.indexedDB) return reject(new Error('IndexedDB no disponible'));
@@ -21,22 +41,25 @@ const GalleryStore = (() => {
             tx.oncomplete = () => db.close();
         });
     }
-    async function add(image, score) {
+    async function add(images, score) {
+        const entry = { images: typeof images === 'string' ? { spontaneous: images } : images, score, created: Date.now() };
+        if (!photosFor(entry).length) return;
         const db = await open();
         await new Promise((resolve, reject) => {
             const tx = db.transaction('photos', 'readwrite');
-            tx.objectStore('photos').add({ image, score, created: Date.now() });
+            tx.objectStore('photos').add(entry);
             tx.oncomplete = resolve;
             tx.onerror = () => reject(tx.error);
         });
         db.close();
         const photos = await list();
         if (photos.length <= limit) return;
+        const keep = new Set(retained(photos).map(photo => photo.id));
         const cleanupDb = await open();
         await new Promise((resolve, reject) => {
             const tx = cleanupDb.transaction('photos', 'readwrite');
             const store = tx.objectStore('photos');
-            photos.slice(limit).forEach(photo => store.delete(photo.id));
+            photos.filter(photo => !keep.has(photo.id)).forEach(photo => store.delete(photo.id));
             tx.oncomplete = resolve;
             tx.onerror = () => reject(tx.error);
         });
@@ -52,5 +75,6 @@ const GalleryStore = (() => {
         });
         db.close();
     }
-    return { add, list, clear, limit };
+    return { add, list, clear, arrange, retained, photosFor, limit };
 })();
+if (typeof module !== 'undefined') module.exports = GalleryStore;

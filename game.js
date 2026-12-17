@@ -16,12 +16,22 @@ const gameState = {
     startTime: 0,
     captureTime: 0,
     photoCaptured: false,
-    galleryConsent: false,
+    spontaneousPhoto: null,
+    posedPhoto: null,
+    isPhotoPhase: false,
+    photoCountdownTimer: null,
+    gallerySavePromise: null,
     galleryTimer: null,
     galleryRotation: null,
+    visitorTimer: null,
+    visitorHideTimer: null,
     slowUntil: 0,
+    speedUntil: 0,
     rudolphUntil: 0,
+    combo: 0,
+    lastHitTime: 0,
     powerMessageUntil: 0,
+    hadTimedPower: false,
     bladeTrails: [],
     cameraWidth: 0,
     cameraHeight: 0,
@@ -44,6 +54,11 @@ const handStatusElement = document.getElementById('hand-status');
 const handPointerElement = document.getElementById('hand-pointer');
 const finalPhotoElement = document.getElementById('final-photo');
 const finalPhotoFrame = document.getElementById('final-photo-frame');
+const posedPhotoElement = document.getElementById('posed-photo');
+const posedPhotoFrame = document.getElementById('posed-photo-frame');
+const photoStage = document.getElementById('photo-stage');
+const photoStageCount = document.getElementById('photo-stage-count');
+const photoStageHint = document.getElementById('photo-stage-hint');
 const startScreen = document.getElementById('start-screen');
 const startButton = document.getElementById('start-button');
 const gameOverScreen = document.getElementById('game-over');
@@ -52,9 +67,115 @@ const finalScoreElement = document.getElementById('final-score');
 const loadingScreen = document.getElementById('loading');
 const countdownScreen = document.getElementById('countdown');
 const powerBanner = document.getElementById('power-banner');
+const powerTimers = document.getElementById('power-timers');
+const soundButton = document.getElementById('sound-button');
+const resultAward = document.getElementById('result-award');
+let audioPreference = null;
 const galleryScreen = document.getElementById('gallery-screen');
 const galleryPhotos = document.getElementById('gallery-photos');
-const galleryConsentCheckbox = document.getElementById('gallery-consent');
+const visitorElf = document.querySelector('.visitor-elf');
+const visitorSanta = document.querySelector('.visitor-santa');
+const visitorMessage = document.getElementById('visitor-message');
+let nextVisitorKind = Math.random() < .5 ? 'elf' : 'santa';
+const lastVisitorLine = { santa: -1, elf: -1 };
+const backdropScenes = [
+    'workshop-scene.jpg',
+    'scene-reindeer-stable.jpg',
+    'scene-fireplace.jpg',
+    'scene-toy-shop.jpg',
+    'scene-sleigh-hangar.jpg',
+    'scene-christmas-greenhouse.jpg'
+];
+const backdropLayers = [...document.querySelectorAll('#background .backdrop-layer')];
+const backdropLoads = new Map();
+let backdropIndex = 0;
+let backdropVisibleLayer = 0;
+let backdropTimer = null;
+let backdropGeneration = 0;
+
+function preloadBackdrop(index) {
+    if (index >= backdropScenes.length) return Promise.resolve(false);
+    if (!backdropLoads.has(index)) {
+        backdropLoads.set(index, new Promise(resolve => {
+            const image = new Image();
+            image.onload = () => resolve(true);
+            image.onerror = () => resolve(false);
+            image.src = backdropScenes[index];
+        }));
+    }
+    return backdropLoads.get(index);
+}
+
+function stopBackdropRotation() {
+    clearTimeout(backdropTimer);
+    backdropTimer = null;
+    backdropGeneration++;
+}
+
+function startBackdropRotation() {
+    stopBackdropRotation();
+    backdropIndex = 0;
+    backdropVisibleLayer = 0;
+    backdropLayers.forEach((layer, index) => {
+        layer.style.backgroundImage = `url('${backdropScenes[0]}')`;
+        layer.classList.toggle('is-visible', index === 0);
+    });
+    void preloadBackdrop(1);
+    scheduleBackdropChange(backdropGeneration);
+}
+
+function scheduleBackdropChange(generation) {
+    if (backdropIndex + 1 >= backdropScenes.length || !gameState.isGameActive) return;
+    backdropTimer = setTimeout(() => { void changeBackdrop(generation); }, MotionPlayConfig.backdropIntervalSeconds * 1000);
+}
+
+async function changeBackdrop(generation) {
+    const nextIndex = backdropIndex + 1;
+    const loaded = await preloadBackdrop(nextIndex);
+    if (generation !== backdropGeneration || !gameState.isGameActive) return;
+    backdropIndex = nextIndex;
+    if (loaded) {
+        const nextLayer = 1 - backdropVisibleLayer;
+        backdropLayers[nextLayer].style.backgroundImage = `url('${backdropScenes[nextIndex]}')`;
+        backdropLayers[nextLayer].classList.add('is-visible');
+        backdropLayers[backdropVisibleLayer].classList.remove('is-visible');
+        backdropVisibleLayer = nextLayer;
+    } else {
+        console.warn('No se pudo cargar el escenario', backdropScenes[nextIndex]);
+    }
+    void preloadBackdrop(nextIndex + 1);
+    scheduleBackdropChange(generation);
+}
+
+function clearVisitors() {
+    clearTimeout(gameState.visitorTimer);
+    clearTimeout(gameState.visitorHideTimer);
+    visitorElf.classList.remove('active');
+    visitorSanta.classList.remove('active');
+    visitorMessage.className = '';
+    visitorMessage.textContent = '';
+}
+
+function queueVisitor(delay = 6000 + Math.random() * 4000) {
+    gameState.visitorTimer = setTimeout(() => {
+        if (!gameState.isGameActive) return;
+        const kind = nextVisitorKind;
+        nextVisitorKind = kind === 'elf' ? 'santa' : 'elf';
+        const line = VisitorDialogue.pick(kind, lastVisitorLine[kind]);
+        lastVisitorLine[kind] = line.index;
+        visitorElf.classList.toggle('active', kind === 'elf');
+        visitorSanta.classList.toggle('active', kind === 'santa');
+        visitorMessage.textContent = line.display;
+        visitorMessage.className = `visible ${kind}`;
+        ArcadeAudio.visitor(kind, line.spoken);
+        gameState.visitorHideTimer = setTimeout(() => {
+            visitorElf.classList.remove('active');
+            visitorSanta.classList.remove('active');
+            visitorMessage.className = '';
+            queueVisitor(11000 + Math.random() * 7000);
+        }, 4500);
+    }, delay);
+}
 
 function visibleGameSize() {
     const height = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -74,7 +195,7 @@ if (isMobileDevice()) {
     console.log("Mobile device detected, using pixel ratio:", lowerRatio);
 } else {
     // On desktop, we can use the full pixel ratio or cap it for consistency
-    const desktopRatio = Math.min(window.devicePixelRatio, 1.5);
+    const desktopRatio = Math.min(window.devicePixelRatio, 1.25);
     renderer.setPixelRatio(desktopRatio);
     console.log("Desktop device detected, using pixel ratio:", desktopRatio);
 }
@@ -83,12 +204,19 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x000000, 0.2);
 
 // Lighting
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
 scene.add(ambientLight);
 
 const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
 directionalLight.position.set(0, 10, 10);
 scene.add(directionalLight);
+const warmFill = new THREE.DirectionalLight(0xffc978, .35);
+warmFill.position.set(-7, 4, 6);
+scene.add(warmFill);
+const coolRim = new THREE.DirectionalLight(0xa7dcff, .22);
+coolRim.position.set(6, -2, -4);
+scene.add(coolRim);
+const particleGeometry = new THREE.OctahedronGeometry(1, 0);
 
 // Camera position
 camera.position.z = 20;
@@ -335,9 +463,9 @@ function spawnFruit() {
         x: launch.vx,
         y: launch.vy,
         z: 0,
-        rotationX: Math.random() * 0.08,  // Reduced from 0.1 to 0.08
-        rotationY: Math.random() * 0.08,  // Reduced from 0.1 to 0.08
-        rotationZ: Math.random() * 0.08   // Reduced from 0.1 to 0.08
+        rotationX: (Math.random() - .5) * (objectType.power ? .35 : .85),
+        rotationY: (Math.random() - .5) * (objectType.power ? .45 : 1.1),
+        rotationZ: (Math.random() - .5) * .9
     };
     
     const fruitObject = {
@@ -365,9 +493,9 @@ function updateObjects(deltaTime) {
         fruit.mesh.position.z += fruit.velocity.z * deltaTime;
         
         // Update rotation
-        fruit.mesh.rotation.x += fruit.velocity.rotationX;
-        fruit.mesh.rotation.y += fruit.velocity.rotationY;
-        fruit.mesh.rotation.z += fruit.velocity.rotationZ;
+        fruit.mesh.rotation.x += fruit.velocity.rotationX * deltaTime;
+        fruit.mesh.rotation.y += fruit.velocity.rotationY * deltaTime;
+        fruit.mesh.rotation.z += fruit.velocity.rotationZ * deltaTime;
         
         // Check if fruit is out of screen
         if (fruit.mesh.position.y < -visibleGameSize().height / 2 - 3) {
@@ -407,7 +535,6 @@ function updateParticles(deltaTime) {
         const age = now - particle.createTime;
         if (age > particle.lifetime) {
             scene.remove(particle.mesh);
-            particle.mesh.geometry.dispose();
             particle.mesh.material.dispose();
             return false;
         }
@@ -429,7 +556,8 @@ function checkCollisions() {
     gameState.checkedHandSample = gameState.handSample;
     const start = { x: gameState.prevFingerTip.x * window.innerWidth, y: gameState.prevFingerTip.y * window.innerHeight };
     const end = { x: gameState.fingerTip.x * window.innerWidth, y: gameState.fingerTip.y * window.innerHeight };
-    if (Math.hypot(end.x - start.x, end.y - start.y) < MotionPlayConfig.minimumSwipeDistancePixels) return;
+    const speed = performance.now() < gameState.speedUntil;
+    if (Math.hypot(end.x - start.x, end.y - start.y) < MotionPlayConfig.minimumSwipeDistancePixels * (speed ? .5 : 1)) return;
     const view = visibleGameSize();
     gameState.fruits.forEach(fruit => {
         if (fruit.sliced) return;
@@ -437,7 +565,7 @@ function checkCollisions() {
             x: (fruit.mesh.position.x / view.width + .5) * window.innerWidth,
             y: (.5 - fruit.mesh.position.y / view.height) * window.innerHeight
         };
-        if (ArcadeLogic.segmentDistance(point, start, end) <= MotionPlayConfig.hitRadiusPixels) sliceFruit(fruit);
+        if (ArcadeLogic.segmentDistance(point, start, end) <= MotionPlayConfig.hitRadiusPixels * (speed ? 1.8 : 1)) sliceFruit(fruit);
     });
 }
 
@@ -456,20 +584,30 @@ function sliceFruit(fruit) {
     }
     
     // Rescue points and visible penalty for a hostile object.
-    const points = fruit.type.points > 0 && performance.now() < gameState.rudolphUntil ? fruit.type.points * 2 : fruit.type.points;
+    const doubled = fruit.type.points > 0 && performance.now() < gameState.rudolphUntil;
+    const points = doubled ? fruit.type.points * 2 : fruit.type.points;
     gameState.score = Math.max(0, gameState.score + points);
     scoreElement.textContent = gameState.score;
     const notice = document.getElementById('hit-notice');
-    notice.textContent = `${points > 0 ? '+' : ''}${points} · ${fruit.type.name}`;
+    notice.textContent = `${points > 0 ? '+' : ''}${points}${doubled ? ' X2' : ''} · ${fruit.type.name}`;
     notice.classList.toggle('danger', !!fruit.type.negative);
+    notice.classList.toggle('golden', doubled);
     notice.classList.remove('show');
     void notice.offsetWidth;
     notice.classList.add('show');
     if (fruit.type.negative) {
+        gameState.combo = 0;
         ArcadeAudio.danger(fruit.type.kind);
         showImpact(fruit, true, fruit.type.kind);
     } else {
-        ArcadeAudio.rescue(fruit.type.points >= 50);
+        const now = performance.now();
+        gameState.combo = now - gameState.lastHitTime < 2200 ? gameState.combo + 1 : 1;
+        gameState.lastHitTime = now;
+        ArcadeAudio.rescue(fruit.type.name, fruit.type.special, doubled);
+        if (gameState.combo >= 3 && gameState.combo % 3 === 0) {
+            ArcadeAudio.combo(gameState.combo);
+            notice.textContent += ` · COMBO ${gameState.combo}`;
+        }
         showImpact(fruit, false);
     }
     
@@ -498,20 +636,41 @@ function triggerPower(kind) {
     } else if (kind === 'rudolph') {
         gameState.rudolphUntil = now + MotionPlayConfig.rudolphSeconds * 1000;
         gameState.powerMessage = 'RUDOLPH · PUNTOS x2';
+    } else if (kind === 'speed') {
+        gameState.speedUntil = now + MotionPlayConfig.speedSeconds * 1000;
+        gameState.powerMessage = '⚡ VELOCIDAD X2';
     }
     gameState.powerMessageUntil = now + 2200;
     ArcadeAudio.power(kind);
+    const container = document.getElementById('game-container');
+    container.classList.remove('power-burst');
+    void container.offsetWidth;
+    container.classList.add('power-burst');
     updatePowerBanner(now);
 }
 
 function updatePowerBanner(now) {
     const slow = now < gameState.slowUntil;
     const bonus = now < gameState.rudolphUntil;
-    document.getElementById('game-container').classList.toggle('slow-active', slow);
-    if (slow) powerBanner.textContent = `❄ SLOW · ${Math.ceil((gameState.slowUntil - now) / 1000)}s`;
-    else if (bonus) powerBanner.textContent = `RUDOLPH · PUNTOS x2 · ${Math.ceil((gameState.rudolphUntil - now) / 1000)}s`;
-    else powerBanner.textContent = now < gameState.powerMessageUntil ? gameState.powerMessage : '';
+    const speed = now < gameState.speedUntil;
+    const container = document.getElementById('game-container');
+    container.classList.toggle('slow-active', slow);
+    container.classList.toggle('speed-active', speed);
+    container.classList.toggle('double-active', bonus);
+    const powers = [];
+    if (slow) powers.push(`❄ TIEMPO LENTO ${Math.ceil((gameState.slowUntil - now) / 1000)}s`);
+    if (speed) powers.push(`⚡ VELOCIDAD X2 ${Math.ceil((gameState.speedUntil - now) / 1000)}s`);
+    if (bonus) powers.push(`✦ PUNTOS X2 ${Math.ceil((gameState.rudolphUntil - now) / 1000)}s`);
+    if (!powers.length && gameState.hadTimedPower) {
+        gameState.powerMessage = 'PODER FINALIZADO';
+        gameState.powerMessageUntil = now + 1000;
+    }
+    gameState.hadTimedPower = powers.length > 0;
+    powerTimers.textContent = powers.join('   ·   ');
+    powerTimers.classList.toggle('visible', powers.length > 0);
+    powerBanner.textContent = now < gameState.powerMessageUntil ? gameState.powerMessage : '';
     powerBanner.classList.toggle('visible', !!powerBanner.textContent);
+    ArcadeAudio.setState('game', slow ? 'slow' : speed ? 'speed' : '', ArcadeLogic.secondsRemaining(gameState.startTime, now, MotionPlayConfig.durationSeconds * 1000));
 }
 
 function removeGameObject(object) {
@@ -523,14 +682,14 @@ function removeGameObject(object) {
 // Create explosion effect for sliced fruit
 function createFruitExplosion(fruit) {
     const fruitColor = fruit.type.color;
-    const numParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.points >= 50 ? 22 : 14));
+    const numParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.special ? 22 : 14)) * (performance.now() < gameState.speedUntil ? 1.6 : 1);
     
     for (let i = 0; i < numParticles; i++) {
         // Create small particle geometry
         const size = 0.3 + Math.random() * 0.4;
-        const geometry = new THREE.SphereGeometry(size, 8, 8);
-        const material = new THREE.MeshLambertMaterial({ color: fruitColor });
-        const particle = new THREE.Mesh(geometry, material);
+        const material = new THREE.MeshBasicMaterial({ color: fruitColor, transparent: true });
+        const particle = new THREE.Mesh(particleGeometry, material);
+        particle.scale.setScalar(size);
         
         // Position at the fruit's location
         particle.position.x = fruit.mesh.position.x;
@@ -588,8 +747,7 @@ function showImpact(object, danger, kind) {
 }
 
 function capturePhoto() {
-    gameState.photoCaptured = true;
-    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !videoElement.videoWidth) return;
+    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !videoElement.videoWidth) return null;
     try {
         const canvas = document.createElement('canvas');
         canvas.width = 800;
@@ -598,9 +756,18 @@ function capturePhoto() {
         context.translate(canvas.width, 0);
         context.scale(-1, 1);
         context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
-        finalPhotoElement.src = canvas.toDataURL('image/jpeg', .82);
+        return canvas.toDataURL('image/jpeg', .82);
     } catch (error) {
         console.warn('No se pudo capturar la foto de recuerdo', error);
+        return null;
+    }
+}
+
+function captureSpontaneousPhoto() {
+    const image = capturePhoto();
+    if (image) {
+        gameState.spontaneousPhoto = image;
+        gameState.photoCaptured = true;
     }
 }
 
@@ -620,9 +787,9 @@ function gameLoop(timestamp) {
             endGame();
             return;
         }
-        if (!gameState.photoCaptured && timestamp >= gameState.captureTime) capturePhoto();
+        if (!gameState.photoCaptured && timestamp >= gameState.captureTime) captureSpontaneousPhoto();
         // Spawn new objects periodically
-        if (timestamp - gameState.lastSpawnTime > gameState.spawnInterval) {
+        if (timestamp - gameState.lastSpawnTime > gameState.spawnInterval * (timestamp < gameState.speedUntil ? .55 : 1)) {
             spawnObject();
             gameState.lastSpawnTime = timestamp;
             
@@ -650,14 +817,28 @@ function gameLoop(timestamp) {
 // Start the game
 function startGame() {
     if (gameState.isCountingDown || gameState.isGameActive) return;
+    clearVisitors();
     ArcadeAudio.unlock();
-    gameState.galleryConsent = galleryConsentCheckbox.checked;
+    if (audioPreference !== false) {
+        ArcadeAudio.setEnabled(true);
+        soundButton.setAttribute('aria-pressed', 'true');
+        soundButton.textContent = '♫ MÚSICA ACTIVADA';
+    }
     galleryScreen.hidden = true;
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
+    clearInterval(gameState.photoCountdownTimer);
+    photoStage.hidden = true;
+    document.getElementById('game-container').classList.remove('photo-phase');
     finalPhotoElement.removeAttribute('src');
     finalPhotoFrame.hidden = true;
+    posedPhotoElement.removeAttribute('src');
+    posedPhotoFrame.hidden = true;
     gameState.photoCaptured = false;
+    gameState.spontaneousPhoto = null;
+    gameState.posedPhoto = null;
+    gameState.isPhotoPhase = false;
+    gameState.gallerySavePromise = null;
     gameState.isCountingDown = true;
     startScreen.style.display = 'none';
     gameOverScreen.style.display = 'none';
@@ -693,8 +874,12 @@ function beginGame() {
     gameState.lastFrameTime = 0;
     gameState.frameCount = 0;  // Reset frame counter
     gameState.slowUntil = 0;
+    gameState.speedUntil = 0;
     gameState.rudolphUntil = 0;
+    gameState.combo = 0;
+    gameState.lastHitTime = 0;
     gameState.powerMessageUntil = 0;
+    gameState.hadTimedPower = false;
     updatePowerBanner(gameState.startTime);
     
     // Clear any existing objects
@@ -702,7 +887,6 @@ function beginGame() {
     if (gameState.particles) {
         gameState.particles.forEach(particle => {
             scene.remove(particle.mesh);
-            particle.mesh.geometry.dispose();
             particle.mesh.material.dispose();
         });
     }
@@ -723,20 +907,87 @@ function beginGame() {
     
     // Start the game
     gameState.isGameActive = true;
+    startBackdropRotation();
+    queueVisitor();
+    ArcadeAudio.setState('game');
     requestAnimationFrame(gameLoop);
 }
 
 // End the game
 function endGame() {
     gameState.isGameActive = false;
-    document.getElementById('game-container').classList.remove('slow-active');
+    stopBackdropRotation();
+    clearVisitors();
+    if (!gameState.photoCaptured) captureSpontaneousPhoto();
+    document.getElementById('game-container').classList.remove('slow-active', 'speed-active', 'double-active');
+    powerTimers.textContent = '';
+    powerTimers.classList.remove('visible');
+    gameState.isPhotoPhase = true;
+    photoStage.hidden = false;
+    photoStageHint.textContent = videoElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && videoElement.videoWidth
+        ? 'Mira a la cámara y sonríe'
+        : 'Cámara no disponible; mostraremos tu puntaje igualmente';
+    document.getElementById('game-container').classList.add('photo-phase');
+    let count = 3;
+    photoStageCount.textContent = String(count);
+    photoStageCount.classList.remove('tick');
+    void photoStageCount.offsetWidth;
+    photoStageCount.classList.add('tick');
+    ArcadeAudio.countdown();
+    gameState.photoCountdownTimer = setInterval(() => {
+        count--;
+        if (count > 0) {
+            photoStageCount.textContent = String(count);
+            photoStageCount.classList.remove('tick');
+            void photoStageCount.offsetWidth;
+            photoStageCount.classList.add('tick');
+            ArcadeAudio.countdown();
+            return;
+        }
+        clearInterval(gameState.photoCountdownTimer);
+        gameState.photoCountdownTimer = null;
+        gameState.posedPhoto = capturePhoto();
+        ArcadeAudio.photoShutter();
+        photoStage.hidden = true;
+        document.getElementById('game-container').classList.remove('photo-phase');
+        gameState.isPhotoPhase = false;
+        showResult();
+    }, 1000);
+}
+
+function setResultPhoto(image, element, frame, download) {
+    frame.hidden = !image;
+    if (image) {
+        element.src = image;
+        download.href = image;
+    } else {
+        element.removeAttribute('src');
+        download.removeAttribute('href');
+    }
+}
+
+function showResult() {
+    let previousRecord = 0;
+    try { previousRecord = Number(localStorage.getItem('motionplay-record') || 0); }
+    catch (error) { console.warn('Récord local no disponible', error); }
+    const isRecord = gameState.score > previousRecord;
+    if (isRecord) {
+        try { localStorage.setItem('motionplay-record', String(gameState.score)); }
+        catch (error) { console.warn('No se pudo guardar el récord', error); }
+    }
+    const prizes = MotionPlayConfig.prizeThresholds;
+    const level = ['grand', 'gold', 'silver', 'bronze'].find(name => Number.isFinite(prizes[name]) && prizes[name] > 0 && gameState.score >= prizes[name]);
+    const awardNames = { grand: 'GRAN PREMIO', gold: 'PREMIO ORO', silver: 'PREMIO PLATA', bronze: 'PREMIO BRONCE' };
+    resultAward.textContent = [level && awardNames[level], isRecord && '¡NUEVO RÉCORD!'].filter(Boolean).join(' · ');
+    gameOverScreen.classList.toggle('grand-prize', level === 'grand');
+    ArcadeAudio.finish({ record: isRecord, grand: level === 'grand', prize: !!level });
     
     // Update final score
     finalScoreElement.textContent = gameState.score;
-    finalPhotoFrame.hidden = !finalPhotoElement.getAttribute('src');
-    if (gameState.galleryConsent && finalPhotoElement.getAttribute('src')) {
-        GalleryStore.add(finalPhotoElement.src, gameState.score).catch(error => console.warn('Galería local no disponible', error));
-    }
+    setResultPhoto(gameState.spontaneousPhoto, finalPhotoElement, finalPhotoFrame, document.getElementById('download-final-photo'));
+    setResultPhoto(gameState.posedPhoto, posedPhotoElement, posedPhotoFrame, document.getElementById('download-posed-photo'));
+    gameState.gallerySavePromise = GalleryStore.add({ spontaneous: gameState.spontaneousPhoto, posed: gameState.posedPhoto }, gameState.score)
+        .catch(error => console.warn('Galería local no disponible', error));
     
     // Show game over screen
     gameOverScreen.style.display = 'flex';
@@ -744,45 +995,99 @@ function endGame() {
 }
 
 function showWelcome() {
+    clearVisitors();
+    clearInterval(gameState.photoCountdownTimer);
+    gameState.isPhotoPhase = false;
+    photoStage.hidden = true;
+    document.getElementById('game-container').classList.remove('photo-phase');
+    ArcadeAudio.setState('menu');
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
     galleryScreen.hidden = true;
     gameOverScreen.style.display = 'none';
     finalPhotoElement.removeAttribute('src');
     finalPhotoFrame.hidden = true;
-    galleryConsentCheckbox.checked = false;
+    posedPhotoElement.removeAttribute('src');
+    posedPhotoFrame.hidden = true;
     startScreen.style.display = 'flex';
+    gameState.galleryTimer = setTimeout(showGallery, MotionPlayConfig.galleryIdleSeconds * 1000);
 }
 
 async function showGallery() {
+    ArcadeAudio.setState('menu');
     clearInterval(gameState.galleryRotation);
-    gameOverScreen.style.display = 'none';
-    galleryScreen.hidden = false;
+    await gameState.gallerySavePromise;
     let photos = [];
     try { photos = await GalleryStore.list(); }
     catch (error) { console.warn('Galería local no disponible', error); }
+    if (!photos.length || gameState.isGameActive || gameState.isCountingDown || gameState.isPhotoPhase) return;
+    gameOverScreen.style.display = 'none';
+    startScreen.style.display = 'none';
+    galleryScreen.hidden = false;
+    const { leaders, others } = GalleryStore.arrange(photos);
+    const leadersSection = document.createElement('section');
+    leadersSection.className = 'gallery-leaders';
+    const leadersTitle = document.createElement('h2');
+    leadersTitle.textContent = 'PODIO NAVIDEÑO';
+    const leaderCards = document.createElement('div');
+    leaderCards.className = 'gallery-card-row';
+    leaders.forEach((photo, index) => leaderCards.appendChild(createGalleryCard(photo, index + 1)));
+    leadersSection.append(leadersTitle, leaderCards);
+    galleryPhotos.replaceChildren(leadersSection);
+    if (!others.length) return;
+    const rotationSection = document.createElement('section');
+    rotationSection.className = 'gallery-others';
+    const rotationTitle = document.createElement('h2');
+    rotationTitle.textContent = 'MÁS HÉROES DE LA FERIA';
+    const rotationCards = document.createElement('div');
+    rotationCards.className = 'gallery-card-row';
+    rotationSection.append(rotationTitle, rotationCards);
+    galleryPhotos.append(rotationSection);
     let offset = 0;
     const render = () => {
-        galleryPhotos.replaceChildren();
-        if (!photos.length) {
-            galleryPhotos.textContent = '¡Sé el primero en aparecer en la galería!';
-            return;
-        }
-        for (let i = 0; i < Math.min(4, photos.length); i++) {
-            const photo = photos[(offset + i) % photos.length];
-            const card = document.createElement('figure');
-            const image = document.createElement('img');
-            const caption = document.createElement('figcaption');
-            image.src = photo.image;
-            image.alt = 'Jugador que salvó la Navidad';
-            caption.textContent = `${photo.score} PUNTOS`;
-            card.append(image, caption);
-            galleryPhotos.appendChild(card);
-        }
-        offset = (offset + 1) % photos.length;
+        const { rotating } = GalleryStore.arrange(photos, offset);
+        rotationCards.replaceChildren(...rotating.map(photo => createGalleryCard(photo)));
+        if (others.length > 3) offset = (offset + 1) % others.length;
     };
     render();
-    gameState.galleryRotation = setInterval(render, 5000);
+    if (others.length > 3) gameState.galleryRotation = setInterval(render, 5000);
+}
+
+function createGalleryCard(photo, place = 0) {
+    const card = document.createElement('figure');
+    card.className = place ? `leader place-${place}` : 'roaming';
+    card.dataset.photoId = String(photo.id);
+    const pair = document.createElement('div');
+    pair.className = 'gallery-photo-pair';
+    for (const shot of GalleryStore.photosFor(photo)) {
+        const tile = document.createElement('div');
+        tile.className = 'gallery-photo-tile';
+        const image = document.createElement('img');
+        image.src = shot.image;
+        image.alt = `${shot.label} · ${photo.score} puntos`;
+        const label = document.createElement('span');
+        label.className = 'gallery-photo-label';
+        label.textContent = shot.kind === 'posed' ? 'FINAL' : 'SORPRESA';
+        const download = document.createElement('a');
+        download.className = 'photo-download';
+        download.href = shot.image;
+        download.download = `motionplay-${photo.id}-${shot.kind === 'posed' ? 'final' : 'sorpresa'}.jpg`;
+        download.textContent = '↓';
+        download.title = `Descargar ${shot.label.toLowerCase()}`;
+        download.setAttribute('aria-label', download.title);
+        tile.append(image, label, download);
+        pair.append(tile);
+    }
+    const caption = document.createElement('figcaption');
+    caption.textContent = `${photo.score} PUNTOS`;
+    if (place) {
+        const badge = document.createElement('strong');
+        badge.className = 'place-badge';
+        badge.textContent = ['','★ PRIMER LUGAR ★','SEGUNDO LUGAR','TERCER LUGAR'][place];
+        card.append(badge);
+    }
+    card.append(pair, caption);
+    return card;
 }
 
 // Handle window resize
@@ -800,11 +1105,18 @@ function onWindowResize() {
 async function init() {
     // Setup event listeners
     startButton.addEventListener('click', startGame);
+    soundButton.addEventListener('click', () => {
+        const enabled = ArcadeAudio.setEnabled(soundButton.getAttribute('aria-pressed') !== 'true');
+        audioPreference = enabled;
+        ArcadeAudio.setState(gameState.isGameActive ? 'game' : 'menu');
+        soundButton.setAttribute('aria-pressed', String(enabled));
+        soundButton.textContent = enabled ? '♫ MÚSICA ACTIVADA' : '♫ ACTIVAR MÚSICA';
+    });
     restartButton.addEventListener('click', showWelcome);
     document.getElementById('gallery-play-button').addEventListener('click', showWelcome);
     document.getElementById('clear-gallery-button').addEventListener('click', async () => {
         if (!confirm('¿Borrar todas las fotos guardadas en este computador?')) return;
-        try { await GalleryStore.clear(); await showGallery(); }
+        try { await GalleryStore.clear(); showWelcome(); }
         catch (error) { console.warn('No se pudo borrar la galería local', error); }
     });
     window.addEventListener('resize', onWindowResize);
@@ -817,10 +1129,12 @@ async function init() {
     gameState.defaultSpawnInterval = MotionPlayConfig.spawnIntervalMs;
     
     // Setup hand tracking
-    await setupHandTracking();
+    try { await setupHandTracking(); }
+    catch (error) { console.warn('Cámara no disponible; la galería y la interfaz siguen activas', error); }
     
     // Hide loading screen
     loadingScreen.style.display = 'none';
+    gameState.galleryTimer = setTimeout(showGallery, MotionPlayConfig.galleryIdleSeconds * 1000);
 }
 
 // Start initialization
