@@ -6,6 +6,10 @@ Juego navideño basado en [Fruit Ninja de CollidingScopes](https://github.com/co
 
 Sirve este directorio por HTTP local, por ejemplo `python3 -m http.server 8000`, y abre `http://localhost:8000` en Chrome. Concede acceso a la cámara. Three.js y MediaPipe se cargan desde CDN, por lo que se necesita internet. La cámara requiere `localhost` o HTTPS.
 
+## Versión en línea
+
+La versión de prueba se publica en `https://orcmatias-rgb.github.io/motionplay-arcade/` desde la rama `gh-pages`. Esa rama se actualiza desde `feature/christmas-rescue-audiovisual-v2` sin fusionar el PR a `main`. Para publicar una nueva versión después de probarla, sube la rama de desarrollo y luego ejecuta `git push origin feature/christmas-rescue-audiovisual-v2:gh-pages`. Abre el enlace en Chrome con conexión a internet y concede acceso a la cámara. Las fotos de la galería permanecen en el almacenamiento local de ese navegador y equipo; GitHub Pages no las recibe.
+
 ## Juego
 
 - Cuenta regresiva de 3, 2, 1 y partida de 2 minutos. El tiempo y los puntos se muestran durante el juego. Una mano activa controla los cortes.
