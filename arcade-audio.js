@@ -99,5 +99,22 @@ const ArcadeAudio = (() => {
         notes.forEach((note, i) => voice(hz(note), .42, 'triangle', grand ? .17 : .12, i * .14));
         if (grand) [0, .45, .9].forEach(delay => voice(hz(96), .6, 'sine', .11, delay));
     }
-    return { unlock, setEnabled, setState, rescue, danger, countdown, go, power: activate, combo, finish };
+    function visitor(kind, message) {
+        if (!context || context.state !== 'running') return;
+        if (kind === 'santa') {
+            [330, 294, 262].forEach((note, i) => voice(note, .2, 'triangle', .09, i * .16, note * .82));
+        } else {
+            [740, 880, 1047].forEach((note, i) => voice(note, .13, 'sine', .07, i * .09));
+        }
+        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || window.speechSynthesis.speaking) return;
+        const spoken = new SpeechSynthesisUtterance(kind === 'santa' ? '¡Jo, jo, jo!' : message);
+        spoken.lang = 'es-CL';
+        spoken.rate = kind === 'santa' ? .82 : 1.08;
+        spoken.pitch = kind === 'santa' ? .68 : 1.26;
+        spoken.volume = .9;
+        const spanish = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('es'));
+        if (spanish) spoken.voice = spanish;
+        window.speechSynthesis.speak(spoken);
+    }
+    return { unlock, setEnabled, setState, rescue, danger, countdown, go, power: activate, combo, finish, visitor };
 })();

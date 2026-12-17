@@ -12,8 +12,9 @@ Sirve este directorio por HTTP local, por ejemplo `python3 -m http.server 8000`,
 - Seis objetos navideños positivos tridimensionales con bordes redondeados, materiales metálicos, textura procedural de papel, lazos en volumen y detalles luminosos integrados. Carbón (-20) y Don Musgo (-100) son enemigos; su frecuencia y penalizaciones se configuran en `arcade-config.js`.
 - Don Musgo conserva su ilustración original sin el aro verde. Santa y el carbón tienen nuevos personajes prerenderizados con el mismo acabado, en `santa-premium.png` y `coal-premium.png`. Los tres usan una sola textura cada uno y no requieren animación esquelética.
 - Cuatro poderes: tiempo lento por 4 segundos, Santa rescata todos los objetos positivos presentes, Rudolph duplica los puntos durante 8 segundos y velocidad x2 durante 6 segundos aumenta la frecuencia de lanzamientos y el alcance del corte. Sus iconos interactivos son modelos 3D distintos: copo cristalino, emblema de Santa, medalla dorada con Rudolph y rayo eléctrico. Todos muestran su duración o mensaje de efecto, partículas y una señal musical propia. Sus apariciones son aleatorias y configurables.
-- Taller navideño original `workshop-scene.jpg`, nieve, luces que parpadean y visitas animadas de un duende y Santa en segundo plano. El duende lateral usa ahora `visitor-elf-premium.png`, con el acabado de Don Musgo y conservando la animación de aparición.
+- Taller navideño original `workshop-scene.jpg`, nieve, luces que parpadean y visitas animadas de un duende y Santa en segundo plano. Ambos aparecen más grandes; Santa dice «¡Ho, ho, ho!» y el duende «¡Ustedes pueden, niños!» mediante voz sintetizada cuando están visibles durante la partida. El duende lateral usa `visitor-elf-premium.png`.
 - Trayectorias variadas y colisiones sobre el recorrido entre dos muestras de la mano para reconocer movimientos rápidos.
+- La probabilidad por lanzamiento es 16 % para enemigos y 5 % para poderes; ambos valores siguen configurables en `arcade-config.js`. Las penalizaciones y puntuaciones se mantienen.
 
 ## Música y premios
 
@@ -23,7 +24,7 @@ El récord se guarda en `localStorage` en el equipo local. Los umbrales de premi
 
 ## Fotos y galería local
 
-El juego toma una foto aleatoria durante la partida y la muestra al terminar. Para **guardarla y mostrarla en la galería de la feria**, cada jugador debe marcar voluntariamente la casilla de autorización antes de jugar; si es menor, necesita autorización de su apoderado. Sin esa aceptación, la foto solo vive en memoria y se borra al comenzar otra partida o cerrar la página. Con aceptación, se guarda en IndexedDB **en este navegador y computador**, sin enviarse al servidor. La galería aparece tras 60 segundos sin iniciar otra partida, rota las fotos cada 5 segundos y conserva las 40 más recientes. El botón «Borrar galería local» elimina todas las fotos guardadas. Una ventana privada o el borrado de datos del navegador puede eliminar la galería.
+El juego intenta tomar una foto aleatoria durante la partida, vuelve a intentarlo si la cámara aún no tiene imagen y la muestra al terminar en un marco navideño. La foto se guarda automáticamente en IndexedDB **solo en este navegador y computador**, sin enviarse al servidor. El equipo de la feria debe informar verbalmente al jugador antes de iniciar, tal como indicó el organizador; si la persona no acepta, no se debe iniciar esa partida con este modo de fotos. No hay casilla digital de autorización. La galería aparece tras 60 segundos de inactividad, tanto desde la pantalla final como desde la pantalla inicial cuando hay fotos anteriores. Rota las fotos cada 5 segundos, sin duplicar una foto en la misma vista, y conserva las 40 más recientes. El botón «Borrar galería local» elimina todas las fotos guardadas. Una ventana privada o el borrado de datos del navegador puede eliminar la galería.
 
 ## Verificación
 

@@ -30,11 +30,12 @@ test('trayectorias llegan a alturas variadas y permanecen en el área visible', 
 
 test('selección de enemigos y poderes respeta los rangos configurados', () => {
     const { chooseObjectIndex } = require('../arcade-logic.js');
-    const config = { negativeChance: .25, donMusgoShare: .4, powerChance: .09 };
+    const config = require('../arcade-config.js');
     const sequence = values => { let i = 0; return () => values[i++]; };
     assert.equal(chooseObjectIndex(config, sequence([.1, .2])), 7);
     assert.equal(chooseObjectIndex(config, sequence([.1, .8])), 6);
-    assert.equal(chooseObjectIndex(config, sequence([.3, .99])), 11);
-    assert.equal(chooseObjectIndex(config, sequence([.3, 0])), 8);
+    assert.equal(chooseObjectIndex(config, sequence([.2, .99])), 11);
+    assert.equal(chooseObjectIndex(config, sequence([.2, 0])), 8);
+    assert.equal(chooseObjectIndex(config, sequence([.22, .5])), 3);
     assert.equal(chooseObjectIndex(config, sequence([.8, .5])), 3);
 });

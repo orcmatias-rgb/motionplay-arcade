@@ -5,9 +5,9 @@ const MotionPlayConfig = Object.freeze({
     donMusgoPenalty: 100,
     spawnIntervalMs: 1250,
     minimumSpawnIntervalMs: 650,
-    negativeChance: 0.25,
+    negativeChance: 0.16,
     donMusgoShare: 0.4,
-    powerChance: 0.09,
+    powerChance: 0.05,
     slowSeconds: 4,
     speedSeconds: 6,
     rudolphSeconds: 8,
@@ -17,3 +17,4 @@ const MotionPlayConfig = Object.freeze({
     hitRadiusPixels: 42,
     minimumSwipeDistancePixels: 8
 });
+if (typeof module !== 'undefined') module.exports = MotionPlayConfig;

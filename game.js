@@ -16,7 +16,7 @@ const gameState = {
     startTime: 0,
     captureTime: 0,
     photoCaptured: false,
-    galleryConsent: false,
+    gallerySavePromise: null,
     galleryTimer: null,
     galleryRotation: null,
     slowUntil: 0,
@@ -62,7 +62,8 @@ const resultAward = document.getElementById('result-award');
 let audioPreference = null;
 const galleryScreen = document.getElementById('gallery-screen');
 const galleryPhotos = document.getElementById('gallery-photos');
-const galleryConsentCheckbox = document.getElementById('gallery-consent');
+const visitorElf = document.querySelector('.visitor-elf');
+const visitorSanta = document.querySelector('.visitor-santa');
 
 function visibleGameSize() {
     const height = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -634,8 +635,7 @@ function showImpact(object, danger, kind) {
 }
 
 function capturePhoto() {
-    gameState.photoCaptured = true;
-    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !videoElement.videoWidth) return;
+    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !videoElement.videoWidth) return false;
     try {
         const canvas = document.createElement('canvas');
         canvas.width = 800;
@@ -645,8 +645,11 @@ function capturePhoto() {
         context.scale(-1, 1);
         context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
         finalPhotoElement.src = canvas.toDataURL('image/jpeg', .82);
+        gameState.photoCaptured = true;
+        return true;
     } catch (error) {
         console.warn('No se pudo capturar la foto de recuerdo', error);
+        return false;
     }
 }
 
@@ -702,13 +705,13 @@ function startGame() {
         soundButton.setAttribute('aria-pressed', 'true');
         soundButton.textContent = '♫ MÚSICA ACTIVADA';
     }
-    gameState.galleryConsent = galleryConsentCheckbox.checked;
     galleryScreen.hidden = true;
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
     finalPhotoElement.removeAttribute('src');
     finalPhotoFrame.hidden = true;
     gameState.photoCaptured = false;
+    gameState.gallerySavePromise = null;
     gameState.isCountingDown = true;
     startScreen.style.display = 'none';
     gameOverScreen.style.display = 'none';
@@ -784,6 +787,7 @@ function beginGame() {
 // End the game
 function endGame() {
     gameState.isGameActive = false;
+    if (!gameState.photoCaptured) capturePhoto();
     document.getElementById('game-container').classList.remove('slow-active', 'speed-active', 'double-active');
     powerTimers.textContent = '';
     powerTimers.classList.remove('visible');
@@ -805,9 +809,10 @@ function endGame() {
     // Update final score
     finalScoreElement.textContent = gameState.score;
     finalPhotoFrame.hidden = !finalPhotoElement.getAttribute('src');
-    if (gameState.galleryConsent && finalPhotoElement.getAttribute('src')) {
-        GalleryStore.add(finalPhotoElement.src, gameState.score).catch(error => console.warn('Galería local no disponible', error));
-    }
+    const capturedImage = finalPhotoElement.getAttribute('src');
+    gameState.gallerySavePromise = capturedImage
+        ? GalleryStore.add(capturedImage, gameState.score).catch(error => console.warn('Galería local no disponible', error))
+        : Promise.resolve();
     
     // Show game over screen
     gameOverScreen.style.display = 'flex';
@@ -822,18 +827,21 @@ function showWelcome() {
     gameOverScreen.style.display = 'none';
     finalPhotoElement.removeAttribute('src');
     finalPhotoFrame.hidden = true;
-    galleryConsentCheckbox.checked = false;
     startScreen.style.display = 'flex';
+    gameState.galleryTimer = setTimeout(showGallery, MotionPlayConfig.galleryIdleSeconds * 1000);
 }
 
 async function showGallery() {
     ArcadeAudio.setState('menu');
     clearInterval(gameState.galleryRotation);
-    gameOverScreen.style.display = 'none';
-    galleryScreen.hidden = false;
+    await gameState.gallerySavePromise;
     let photos = [];
     try { photos = await GalleryStore.list(); }
     catch (error) { console.warn('Galería local no disponible', error); }
+    if (!photos.length || gameState.isGameActive || gameState.isCountingDown) return;
+    gameOverScreen.style.display = 'none';
+    startScreen.style.display = 'none';
+    galleryScreen.hidden = false;
     let offset = 0;
     const render = () => {
         galleryPhotos.replaceChildren();
@@ -884,7 +892,7 @@ async function init() {
     document.getElementById('gallery-play-button').addEventListener('click', showWelcome);
     document.getElementById('clear-gallery-button').addEventListener('click', async () => {
         if (!confirm('¿Borrar todas las fotos guardadas en este computador?')) return;
-        try { await GalleryStore.clear(); await showGallery(); }
+        try { await GalleryStore.clear(); showWelcome(); }
         catch (error) { console.warn('No se pudo borrar la galería local', error); }
     });
     window.addEventListener('resize', onWindowResize);
@@ -897,10 +905,24 @@ async function init() {
     gameState.defaultSpawnInterval = MotionPlayConfig.spawnIntervalMs;
     
     // Setup hand tracking
-    await setupHandTracking();
+    try { await setupHandTracking(); }
+    catch (error) { console.warn('Cámara no disponible; la galería y la interfaz siguen activas', error); }
     
     // Hide loading screen
     loadingScreen.style.display = 'none';
+    gameState.galleryTimer = setTimeout(showGallery, MotionPlayConfig.galleryIdleSeconds * 1000);
+    const visitors = [
+        { element: visitorElf, kind: 'elf', message: '¡Ustedes pueden, niños!' },
+        { element: visitorSanta, kind: 'santa', message: '¡Jo, jo, jo!' }
+    ];
+    const wasVisible = [false, false];
+    setInterval(() => {
+        visitors.forEach(({ element, kind, message }, index) => {
+            const visible = parseFloat(getComputedStyle(element).opacity) > .72;
+            if (visible && !wasVisible[index] && gameState.isGameActive) ArcadeAudio.visitor(kind, message);
+            wasVisible[index] = visible;
+        });
+    }, 250);
 }
 
 // Start initialization
