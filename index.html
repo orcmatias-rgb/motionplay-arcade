@@ -53,6 +53,7 @@
                     </div>
                 </div>
                 <button id="start-button">¡JUGAR AHORA!</button>
+                <a id="photo-admin-link" href="photo-admin.html">FOTOGRAFÍAS Y RECUERDOS · CONFIGURACIÓN</a>
             </div>
         </div>
         
@@ -63,11 +64,13 @@
                     <img id="final-photo" alt="Foto sorpresa tomada durante la partida">
                     <figcaption>FOTO SORPRESA</figcaption>
                     <a id="download-final-photo" class="photo-download" download="motionplay-foto-sorpresa.jpg" aria-label="Descargar foto sorpresa" title="Descargar foto sorpresa">↓ <span>DESCARGAR</span></a>
+                    <button class="photo-share-button" type="button" aria-label="Lleva tu foto sorpresa al celular">▦ <span>LLEVA TU FOTO AL CELULAR</span></button>
                 </figure>
                 <figure class="final-photo-frame" id="posed-photo-frame" hidden>
                     <img id="posed-photo" alt="Foto posada tomada al terminar la partida">
                     <figcaption>FOTO FINAL</figcaption>
                     <a id="download-posed-photo" class="photo-download" download="motionplay-foto-final.jpg" aria-label="Descargar foto final" title="Descargar foto final">↓ <span>DESCARGAR</span></a>
+                    <button class="photo-share-button" type="button" aria-label="Lleva tu foto final al celular">▦ <span>LLEVA TU FOTO AL CELULAR</span></button>
                 </figure>
             </div>
             <p>Puntuación final: <span id="final-score">0</span></p>
@@ -95,6 +98,22 @@
             <div id="photo-stage-count">3</div>
         </div>
         <div id="attribution">Basado en <a href="https://github.com/collidingScopes/fruit-ninja" target="_blank" rel="noopener">Fruit Ninja de CollidingScopes</a></div>
+        <div id="photo-share-modal" class="photo-share-modal" role="dialog" aria-modal="true" aria-labelledby="photo-share-title" hidden>
+            <div class="photo-share-panel">
+                <button id="photo-share-close" class="photo-share-close" type="button" aria-label="Cerrar">×</button>
+                <h2 id="photo-share-title">¡Llévate tu recuerdo navideño!</h2>
+                <p id="photo-share-status" role="status"></p>
+                <img id="photo-share-preview" alt="Vista previa de la fotografía" hidden>
+                <form id="photo-operator-login" hidden>
+                    <label>Correo del encargado <input type="email" name="email" autocomplete="username" required></label>
+                    <label>Contraseña <input type="password" name="password" autocomplete="current-password" required></label>
+                    <button type="submit">ENTRAR Y PREPARAR QR</button>
+                </form>
+                <div id="photo-share-spinner" class="photo-share-spinner" hidden aria-label="Preparando fotografía"></div>
+                <div id="photo-share-qr" class="photo-share-qr" hidden></div>
+                <p id="photo-share-expiry"></p>
+            </div>
+        </div>
     </div>
 </body>
 
@@ -109,5 +128,9 @@
 <script src="rules-guide.js"></script>
 <script src="arcade-audio.js"></script>
 <script src="visitor-dialogue.js"></script>
+<script src="photo-share-config.js"></script>
+<script src="photo-share-client.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="game.js"></script>
+<script src="photo-share-ui.js"></script>
 </html>

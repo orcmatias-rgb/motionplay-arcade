@@ -41,8 +41,8 @@ const GalleryStore = (() => {
             tx.oncomplete = () => db.close();
         });
     }
-    async function add(images, score) {
-        const entry = { images: typeof images === 'string' ? { spontaneous: images } : images, score, created: Date.now() };
+    async function add(images, score, award = '') {
+        const entry = { images: typeof images === 'string' ? { spontaneous: images } : images, score, award, created: Date.now() };
         if (!photosFor(entry).length) return;
         const db = await open();
         await new Promise((resolve, reject) => {

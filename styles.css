@@ -244,6 +244,37 @@ button { font: inherit; cursor: pointer; }
   #start-screen #start-button:hover { transform:translate(-50%,-2px); }
 }
 @media (max-width:420px) { .rules-positive { grid-template-columns:repeat(2,minmax(0,1fr)); } .rules-host { height:135px; } .rules-host img { width:160px; height:135px; } #start-screen .rules-host p { width:140px; font-size:.66rem; } #start-screen { padding-bottom:145px; } #start-screen #start-button { bottom:65px; } }
+
+/* Private photo handoff: the existing download button stays available. */
+#photo-admin-link { align-self:center; margin-top:5px; color:#ffe2a1; font-size:.7rem; font-weight:900; letter-spacing:.12em; text-decoration:none; }
+#photo-admin-link:hover { text-decoration:underline; }
+.photo-share-button { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:29px; padding:4px 10px; border:1px solid #ffe6a0; border-radius:999px; background:linear-gradient(145deg,#8e5423,#b98532); box-shadow:0 0 13px #ffe39783,inset 0 1px #fff5cf77; color:#fff8df; font-size:.72rem; font-weight:900; letter-spacing:.02em; cursor:pointer; animation:qr-invite 3s ease-in-out infinite; }
+.photo-share-button:hover,.photo-share-button:focus-visible { background:linear-gradient(145deg,#ad6730,#d6a347); outline:2px solid #fff4c9; }
+.final-photo-frame { padding-bottom:78px; }
+.final-photo-frame figcaption { bottom:48px; }
+.final-photo-frame .photo-download { left:14px; right:auto; bottom:11px; }
+.final-photo-frame .photo-share-button { position:absolute; right:11px; bottom:10px; }
+.gallery-photo-tile .photo-share-button { position:absolute; left:3px; top:3px; min-width:25px; min-height:25px; padding:2px 5px; font-size:.9rem; }
+.gallery-photo-tile .photo-share-button span { display:none; }
+@keyframes qr-invite { 50% { box-shadow:0 0 22px #ffe397bd,inset 0 1px #fff5cf77; } }
+.photo-share-modal { position:absolute; inset:0; z-index:20; display:grid; place-items:center; padding:20px; background:#061b2cdd; }
+.photo-share-panel { position:relative; width:min(96vw,630px); max-height:94vh; overflow:auto; display:flex; flex-direction:column; align-items:center; gap:10px; padding:25px 28px 27px; border:4px solid #f7d88d; border-radius:24px; background:linear-gradient(145deg,#174f57,#112f47 65%,#5b3447); box-shadow:0 20px 70px #000b,0 0 42px #ffdb8299,inset 0 0 0 4px #fff1bc55; text-align:center; }
+.photo-share-panel::before { content:'✦ ❄ ✦'; color:#ffe7a7; letter-spacing:2em; text-indent:2em; }
+.photo-share-panel h2 { margin:0; color:#ffe5a0; font-size:clamp(1.5rem,3vw,2.6rem); text-shadow:0 4px 0 #994254,0 9px 22px #071e32; }
+.photo-share-panel p { margin:2px 0; color:#fff4dd; font-weight:800; }
+.photo-share-panel p.error { color:#ffc6c2; }
+.photo-share-panel #photo-share-preview { width:min(82vw,370px); max-height:24vh; aspect-ratio:16/9; object-fit:cover; border:4px solid #fff1c7; border-radius:10px; box-shadow:0 7px 20px #0019; }
+.photo-share-close { position:absolute; top:8px; right:12px; border:0; background:transparent; color:#fff5d9; font-size:2.3rem; line-height:1; }
+.photo-share-qr { padding:15px; border-radius:14px; background:white; box-shadow:0 0 0 4px #f9d47b,0 8px 28px #071d32; }
+.photo-share-qr canvas,.photo-share-qr img { display:block; width:min(65vw,340px) !important; height:min(65vw,340px) !important; image-rendering:pixelated; }
+.photo-share-spinner { width:50px; height:50px; border:5px solid #ffe5a077; border-top-color:#fff; border-radius:50%; animation:qr-spin .8s linear infinite; }
+@keyframes qr-spin { to { transform:rotate(360deg); } }
+#photo-operator-login { width:min(100%,370px); display:flex; flex-direction:column; gap:10px; padding:10px; }
+#photo-operator-login label { display:flex; flex-direction:column; gap:4px; text-align:left; color:#fff2cf; font-weight:800; }
+#photo-operator-login input { padding:10px; border:1px solid #ffe2a1; border-radius:8px; background:#f8f7ef; color:#112c3c; font:inherit; }
+#photo-operator-login button { margin-top:5px; padding:11px; border:2px solid #fff1c5; border-radius:999px; background:#ba344a; color:white; font-weight:900; }
+@media (max-width:700px) { .final-photo-frame { padding-bottom:64px; } .final-photo-frame figcaption { bottom:38px; } .final-photo-frame .photo-share-button { right:5px; bottom:5px; padding:3px 5px; min-height:24px; font-size:.48rem; } .final-photo-frame .photo-download { left:5px; bottom:5px; } #photo-admin-link { font-size:.52rem; } }
+@media (prefers-reduced-motion:reduce) { .photo-share-button,.photo-share-spinner { animation:none; } }
 @media (prefers-reduced-motion:reduce) { .rules-host img { animation:none; } }
 @media (max-height:650px) and (min-width:1001px) { .rules-card { min-height:100px; } .rules-preview { width:86px; height:86px; } }
 /* A gallery card represents one player and contains one or two downloadable shots. */
@@ -263,4 +294,11 @@ button { font: inherit; cursor: pointer; }
   .final-photo-frame .photo-download { right:5px; bottom:5px; min-width:24px; min-height:24px; padding:2px; }
   .final-photo-frame .photo-download span { display:none; }
   .gallery-photo-label { display:none; }
+}
+@media (max-width:700px) {
+  .final-photo-frame { padding-bottom:64px; }
+  .final-photo-frame figcaption { bottom:38px; }
+  .final-photo-frame .photo-download { left:5px; right:auto; bottom:5px; }
+  .final-photo-frame .photo-share-button { right:5px; bottom:5px; padding:3px 5px; min-height:24px; font-size:1rem; }
+  .final-photo-frame .photo-share-button span { display:none; }
 }

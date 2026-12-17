@@ -986,7 +986,7 @@ function showResult() {
     finalScoreElement.textContent = gameState.score;
     setResultPhoto(gameState.spontaneousPhoto, finalPhotoElement, finalPhotoFrame, document.getElementById('download-final-photo'));
     setResultPhoto(gameState.posedPhoto, posedPhotoElement, posedPhotoFrame, document.getElementById('download-posed-photo'));
-    gameState.gallerySavePromise = GalleryStore.add({ spontaneous: gameState.spontaneousPhoto, posed: gameState.posedPhoto }, gameState.score)
+    gameState.gallerySavePromise = GalleryStore.add({ spontaneous: gameState.spontaneousPhoto, posed: gameState.posedPhoto }, gameState.score, level ? awardNames[level] : '')
         .catch(error => console.warn('Galería local no disponible', error));
     
     // Show game over screen
@@ -1057,6 +1057,8 @@ function createGalleryCard(photo, place = 0) {
     const card = document.createElement('figure');
     card.className = place ? `leader place-${place}` : 'roaming';
     card.dataset.photoId = String(photo.id);
+    card.dataset.score = String(photo.score);
+    card.dataset.award = photo.award || '';
     const pair = document.createElement('div');
     pair.className = 'gallery-photo-pair';
     for (const shot of GalleryStore.photosFor(photo)) {
@@ -1075,7 +1077,12 @@ function createGalleryCard(photo, place = 0) {
         download.textContent = '↓';
         download.title = `Descargar ${shot.label.toLowerCase()}`;
         download.setAttribute('aria-label', download.title);
-        tile.append(image, label, download);
+        const share = document.createElement('button');
+        share.className = 'photo-share-button';
+        share.type = 'button';
+        share.innerHTML = '▦ <span>AL CELULAR</span>';
+        share.setAttribute('aria-label', `Lleva ${shot.label.toLowerCase()} al celular`);
+        tile.append(image, label, download, share);
         pair.append(tile);
     }
     const caption = document.createElement('figcaption');

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Fotografías y recuerdos · MotionPlay Arcade</title>
+  <link rel="stylesheet" href="photo.css">
+</head>
+<body>
+  <main class="admin-page">
+    <a href="index.html" class="back-link">← VOLVER AL JUEGO</a>
+    <div class="brand">MOTIONPLAY <span>ARCADE</span><small>CHRISTMAS RESCUE</small></div>
+    <section class="photo-card admin-card">
+      <h1>Fotografías y recuerdos</h1>
+      <p>Configuración privada para el encargado de la feria</p>
+      <p id="admin-status" role="status"></p>
+      <form id="admin-login">
+        <label>Correo del encargado <input type="email" name="email" autocomplete="username" required></label>
+        <label>Contraseña <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit">INICIAR SESIÓN</button>
+      </form>
+      <div id="admin-controls" hidden>
+        <div class="admin-metrics">
+          <div><strong id="admin-count">0</strong><span>fotos compartidas</span></div>
+          <div><strong id="admin-space">0 MB</strong><span>almacenamiento</span></div>
+          <div><strong id="admin-connection">—</strong><span>conexión privada</span></div>
+        </div>
+        <form id="admin-settings">
+          <label class="check"><input type="checkbox" name="enabled"> Activar descarga por QR</label>
+          <label>Conservar fotos durante (horas) <input type="number" name="hours" min="1" max="72" required></label>
+          <label>Calidad JPG (0,50–0,95) <input type="number" name="quality" min="0.5" max="0.95" step="0.01" required></label>
+          <button type="submit">GUARDAR CONFIGURACIÓN</button>
+        </form>
+        <h2>Fotografías recientes</h2>
+        <div id="admin-photos" class="admin-photos"></div>
+        <button id="admin-refresh" type="button">ACTUALIZAR</button>
+        <button id="admin-logout" type="button">CERRAR SESIÓN</button>
+      </div>
+    </section>
+  </main>
+  <script src="photo-share-config.js"></script>
+  <script src="photo-share-client.js"></script>
+  <script src="photo-admin.js"></script>
+</body>
+</html>
