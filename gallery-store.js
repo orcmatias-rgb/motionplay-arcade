@@ -3,6 +3,13 @@ const GalleryStore = (() => {
     const databaseName = 'motionplay-gallery';
     const limit = 40;
     const scoreOrder = (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0) || b.id - a.id;
+    function photosFor(entry) {
+        const images = typeof entry.images === 'object' && entry.images ? entry.images : { spontaneous: entry.image };
+        return [
+            { kind: 'spontaneous', label: 'Durante el juego', image: images.spontaneous },
+            { kind: 'posed', label: 'Foto final', image: images.posed }
+        ].filter(photo => typeof photo.image === 'string' && photo.image.startsWith('data:image/'));
+    }
     function arrange(photos, offset = 0, rotatingSlots = 3) {
         const leaders = [...photos].sort(scoreOrder).slice(0, 3);
         const leaderIds = new Set(leaders.map(photo => photo.id));
@@ -34,11 +41,13 @@ const GalleryStore = (() => {
             tx.oncomplete = () => db.close();
         });
     }
-    async function add(image, score) {
+    async function add(images, score) {
+        const entry = { images: typeof images === 'string' ? { spontaneous: images } : images, score, created: Date.now() };
+        if (!photosFor(entry).length) return;
         const db = await open();
         await new Promise((resolve, reject) => {
             const tx = db.transaction('photos', 'readwrite');
-            tx.objectStore('photos').add({ image, score, created: Date.now() });
+            tx.objectStore('photos').add(entry);
             tx.oncomplete = resolve;
             tx.onerror = () => reject(tx.error);
         });
@@ -66,6 +75,6 @@ const GalleryStore = (() => {
         });
         db.close();
     }
-    return { add, list, clear, arrange, retained, limit };
+    return { add, list, clear, arrange, retained, photosFor, limit };
 })();
 if (typeof module !== 'undefined') module.exports = GalleryStore;

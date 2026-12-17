@@ -36,6 +36,6 @@ test('selección de enemigos y poderes respeta los rangos configurados', () => {
     assert.equal(chooseObjectIndex(config, sequence([.1, .8])), 6);
     assert.equal(chooseObjectIndex(config, sequence([.2, .99])), 11);
     assert.equal(chooseObjectIndex(config, sequence([.2, 0])), 8);
-    assert.equal(chooseObjectIndex(config, sequence([.22, .5])), 3);
+    assert.equal(chooseObjectIndex(config, sequence([.25, .5])), 3);
     assert.equal(chooseObjectIndex(config, sequence([.8, .5])), 3);
 });

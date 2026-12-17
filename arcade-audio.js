@@ -85,6 +85,10 @@ const ArcadeAudio = (() => {
         if (heavy) voice(90, .7, 'sawtooth', .08, .14, 30);
     }
     function countdown() { voice(580, .12, 'sine', .08); }
+    function photoShutter() {
+        voice(1200, .045, 'square', .09, 0, 650);
+        voice(750, .075, 'triangle', .06, .065, 360);
+    }
     function go() { voice(780, .18, 'sine', .12); voice(1170, .27, 'sine', .1, .12); }
     function activate(kind) {
         const sequence = kind === 'slow' ? [1100, 760, 440] : kind === 'speed' ? [500, 760, 1140, 1700] : kind === 'santa' ? [660, 880, 990, 1320] : [520, 780, 1040, 1560];
@@ -126,5 +130,5 @@ const ArcadeAudio = (() => {
         spoken.onerror = restoreMusic;
         window.speechSynthesis.speak(spoken);
     }
-    return { unlock, setEnabled, setState, rescue, danger, countdown, go, power: activate, combo, finish, visitor };
+    return { unlock, setEnabled, setState, rescue, danger, countdown, photoShutter, go, power: activate, combo, finish, visitor };
 })();

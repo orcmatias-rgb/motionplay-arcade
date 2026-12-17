@@ -199,12 +199,12 @@ const ChristmasObjects = (() => {
         return g;
     }
     const types = [
-        { name:'Regalo', points:20, color:0xcf3344, make:()=>gift() },
-        { name:'Esfera', points:10, color:0x4c98d1, make:ornament },
-        { name:'Bastón', points:15, color:0xfff4de, make:candy },
-        { name:'Estrella', points:50, color:0xf6c65a, make:star },
-        { name:'Campana', points:20, color:0xf6c65a, make:bell },
-        { name:'Regalo dorado', points:100, color:0xf6c65a, make:()=>gift(true) },
+        { name:'Regalo', points:15, color:0xcf3344, make:()=>gift() },
+        { name:'Esfera', points:8, color:0x4c98d1, make:ornament },
+        { name:'Bastón', points:10, color:0xfff4de, make:candy },
+        { name:'Estrella', points:35, color:0xf6c65a, make:star, special:true },
+        { name:'Campana', points:15, color:0xf6c65a, make:bell },
+        { name:'Regalo dorado', points:70, color:0xf6c65a, make:()=>gift(true), special:true },
         { name:'Carbón travieso', points:-MotionPlayConfig.coalPenalty, color:0x772b45, make:coal, negative:true, kind:'coal' },
         { name:'Don Musgo', points:-MotionPlayConfig.donMusgoPenalty, color:0x43b890, make:donMusgo, negative:true, kind:'musgo' },
         { name:'Tiempo lento', points:0, color:0x9ceaff, make:slowPower, power:'slow' },

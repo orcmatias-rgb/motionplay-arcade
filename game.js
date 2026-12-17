@@ -16,6 +16,10 @@ const gameState = {
     startTime: 0,
     captureTime: 0,
     photoCaptured: false,
+    spontaneousPhoto: null,
+    posedPhoto: null,
+    isPhotoPhase: false,
+    photoCountdownTimer: null,
     gallerySavePromise: null,
     galleryTimer: null,
     galleryRotation: null,
@@ -50,6 +54,11 @@ const handStatusElement = document.getElementById('hand-status');
 const handPointerElement = document.getElementById('hand-pointer');
 const finalPhotoElement = document.getElementById('final-photo');
 const finalPhotoFrame = document.getElementById('final-photo-frame');
+const posedPhotoElement = document.getElementById('posed-photo');
+const posedPhotoFrame = document.getElementById('posed-photo-frame');
+const photoStage = document.getElementById('photo-stage');
+const photoStageCount = document.getElementById('photo-stage-count');
+const photoStageHint = document.getElementById('photo-stage-hint');
 const startScreen = document.getElementById('start-screen');
 const startButton = document.getElementById('start-button');
 const gameOverScreen = document.getElementById('game-over');
@@ -526,7 +535,7 @@ function sliceFruit(fruit) {
         const now = performance.now();
         gameState.combo = now - gameState.lastHitTime < 2200 ? gameState.combo + 1 : 1;
         gameState.lastHitTime = now;
-        ArcadeAudio.rescue(fruit.type.name, fruit.type.points >= 50, doubled);
+        ArcadeAudio.rescue(fruit.type.name, fruit.type.special, doubled);
         if (gameState.combo >= 3 && gameState.combo % 3 === 0) {
             ArcadeAudio.combo(gameState.combo);
             notice.textContent += ` · COMBO ${gameState.combo}`;
@@ -605,7 +614,7 @@ function removeGameObject(object) {
 // Create explosion effect for sliced fruit
 function createFruitExplosion(fruit) {
     const fruitColor = fruit.type.color;
-    const numParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.points >= 50 ? 22 : 14)) * (performance.now() < gameState.speedUntil ? 1.6 : 1);
+    const numParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.special ? 22 : 14)) * (performance.now() < gameState.speedUntil ? 1.6 : 1);
     
     for (let i = 0; i < numParticles; i++) {
         // Create small particle geometry
@@ -670,7 +679,7 @@ function showImpact(object, danger, kind) {
 }
 
 function capturePhoto() {
-    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !videoElement.videoWidth) return false;
+    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !videoElement.videoWidth) return null;
     try {
         const canvas = document.createElement('canvas');
         canvas.width = 800;
@@ -679,12 +688,18 @@ function capturePhoto() {
         context.translate(canvas.width, 0);
         context.scale(-1, 1);
         context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
-        finalPhotoElement.src = canvas.toDataURL('image/jpeg', .82);
-        gameState.photoCaptured = true;
-        return true;
+        return canvas.toDataURL('image/jpeg', .82);
     } catch (error) {
         console.warn('No se pudo capturar la foto de recuerdo', error);
-        return false;
+        return null;
+    }
+}
+
+function captureSpontaneousPhoto() {
+    const image = capturePhoto();
+    if (image) {
+        gameState.spontaneousPhoto = image;
+        gameState.photoCaptured = true;
     }
 }
 
@@ -704,7 +719,7 @@ function gameLoop(timestamp) {
             endGame();
             return;
         }
-        if (!gameState.photoCaptured && timestamp >= gameState.captureTime) capturePhoto();
+        if (!gameState.photoCaptured && timestamp >= gameState.captureTime) captureSpontaneousPhoto();
         // Spawn new objects periodically
         if (timestamp - gameState.lastSpawnTime > gameState.spawnInterval * (timestamp < gameState.speedUntil ? .55 : 1)) {
             spawnObject();
@@ -744,9 +759,17 @@ function startGame() {
     galleryScreen.hidden = true;
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
+    clearInterval(gameState.photoCountdownTimer);
+    photoStage.hidden = true;
+    document.getElementById('game-container').classList.remove('photo-phase');
     finalPhotoElement.removeAttribute('src');
     finalPhotoFrame.hidden = true;
+    posedPhotoElement.removeAttribute('src');
+    posedPhotoFrame.hidden = true;
     gameState.photoCaptured = false;
+    gameState.spontaneousPhoto = null;
+    gameState.posedPhoto = null;
+    gameState.isPhotoPhase = false;
     gameState.gallerySavePromise = null;
     gameState.isCountingDown = true;
     startScreen.style.display = 'none';
@@ -825,10 +848,55 @@ function beginGame() {
 function endGame() {
     gameState.isGameActive = false;
     clearVisitors();
-    if (!gameState.photoCaptured) capturePhoto();
+    if (!gameState.photoCaptured) captureSpontaneousPhoto();
     document.getElementById('game-container').classList.remove('slow-active', 'speed-active', 'double-active');
     powerTimers.textContent = '';
     powerTimers.classList.remove('visible');
+    gameState.isPhotoPhase = true;
+    photoStage.hidden = false;
+    photoStageHint.textContent = videoElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && videoElement.videoWidth
+        ? 'Mira a la cámara y sonríe'
+        : 'Cámara no disponible; mostraremos tu puntaje igualmente';
+    document.getElementById('game-container').classList.add('photo-phase');
+    let count = 3;
+    photoStageCount.textContent = String(count);
+    photoStageCount.classList.remove('tick');
+    void photoStageCount.offsetWidth;
+    photoStageCount.classList.add('tick');
+    ArcadeAudio.countdown();
+    gameState.photoCountdownTimer = setInterval(() => {
+        count--;
+        if (count > 0) {
+            photoStageCount.textContent = String(count);
+            photoStageCount.classList.remove('tick');
+            void photoStageCount.offsetWidth;
+            photoStageCount.classList.add('tick');
+            ArcadeAudio.countdown();
+            return;
+        }
+        clearInterval(gameState.photoCountdownTimer);
+        gameState.photoCountdownTimer = null;
+        gameState.posedPhoto = capturePhoto();
+        ArcadeAudio.photoShutter();
+        photoStage.hidden = true;
+        document.getElementById('game-container').classList.remove('photo-phase');
+        gameState.isPhotoPhase = false;
+        showResult();
+    }, 1000);
+}
+
+function setResultPhoto(image, element, frame, download) {
+    frame.hidden = !image;
+    if (image) {
+        element.src = image;
+        download.href = image;
+    } else {
+        element.removeAttribute('src');
+        download.removeAttribute('href');
+    }
+}
+
+function showResult() {
     let previousRecord = 0;
     try { previousRecord = Number(localStorage.getItem('motionplay-record') || 0); }
     catch (error) { console.warn('Récord local no disponible', error); }
@@ -846,11 +914,10 @@ function endGame() {
     
     // Update final score
     finalScoreElement.textContent = gameState.score;
-    finalPhotoFrame.hidden = !finalPhotoElement.getAttribute('src');
-    const capturedImage = finalPhotoElement.getAttribute('src');
-    gameState.gallerySavePromise = capturedImage
-        ? GalleryStore.add(capturedImage, gameState.score).catch(error => console.warn('Galería local no disponible', error))
-        : Promise.resolve();
+    setResultPhoto(gameState.spontaneousPhoto, finalPhotoElement, finalPhotoFrame, document.getElementById('download-final-photo'));
+    setResultPhoto(gameState.posedPhoto, posedPhotoElement, posedPhotoFrame, document.getElementById('download-posed-photo'));
+    gameState.gallerySavePromise = GalleryStore.add({ spontaneous: gameState.spontaneousPhoto, posed: gameState.posedPhoto }, gameState.score)
+        .catch(error => console.warn('Galería local no disponible', error));
     
     // Show game over screen
     gameOverScreen.style.display = 'flex';
@@ -859,6 +926,10 @@ function endGame() {
 
 function showWelcome() {
     clearVisitors();
+    clearInterval(gameState.photoCountdownTimer);
+    gameState.isPhotoPhase = false;
+    photoStage.hidden = true;
+    document.getElementById('game-container').classList.remove('photo-phase');
     ArcadeAudio.setState('menu');
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
@@ -866,6 +937,8 @@ function showWelcome() {
     gameOverScreen.style.display = 'none';
     finalPhotoElement.removeAttribute('src');
     finalPhotoFrame.hidden = true;
+    posedPhotoElement.removeAttribute('src');
+    posedPhotoFrame.hidden = true;
     startScreen.style.display = 'flex';
     gameState.galleryTimer = setTimeout(showGallery, MotionPlayConfig.galleryIdleSeconds * 1000);
 }
@@ -877,7 +950,7 @@ async function showGallery() {
     let photos = [];
     try { photos = await GalleryStore.list(); }
     catch (error) { console.warn('Galería local no disponible', error); }
-    if (!photos.length || gameState.isGameActive || gameState.isCountingDown) return;
+    if (!photos.length || gameState.isGameActive || gameState.isCountingDown || gameState.isPhotoPhase) return;
     gameOverScreen.style.display = 'none';
     startScreen.style.display = 'none';
     galleryScreen.hidden = false;
@@ -914,9 +987,27 @@ function createGalleryCard(photo, place = 0) {
     const card = document.createElement('figure');
     card.className = place ? `leader place-${place}` : 'roaming';
     card.dataset.photoId = String(photo.id);
-    const image = document.createElement('img');
-    image.src = photo.image;
-    image.alt = place ? `Foto del ${place}° lugar` : 'Jugador que salvó la Navidad';
+    const pair = document.createElement('div');
+    pair.className = 'gallery-photo-pair';
+    for (const shot of GalleryStore.photosFor(photo)) {
+        const tile = document.createElement('div');
+        tile.className = 'gallery-photo-tile';
+        const image = document.createElement('img');
+        image.src = shot.image;
+        image.alt = `${shot.label} · ${photo.score} puntos`;
+        const label = document.createElement('span');
+        label.className = 'gallery-photo-label';
+        label.textContent = shot.kind === 'posed' ? 'FINAL' : 'SORPRESA';
+        const download = document.createElement('a');
+        download.className = 'photo-download';
+        download.href = shot.image;
+        download.download = `motionplay-${photo.id}-${shot.kind === 'posed' ? 'final' : 'sorpresa'}.jpg`;
+        download.textContent = '↓';
+        download.title = `Descargar ${shot.label.toLowerCase()}`;
+        download.setAttribute('aria-label', download.title);
+        tile.append(image, label, download);
+        pair.append(tile);
+    }
     const caption = document.createElement('figcaption');
     caption.textContent = `${photo.score} PUNTOS`;
     if (place) {
@@ -925,7 +1016,7 @@ function createGalleryCard(photo, place = 0) {
         badge.textContent = ['','★ PRIMER LUGAR ★','SEGUNDO LUGAR','TERCER LUGAR'][place];
         card.append(badge);
     }
-    card.append(image, caption);
+    card.append(pair, caption);
     return card;
 }
 

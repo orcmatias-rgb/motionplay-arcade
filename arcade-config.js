@@ -7,7 +7,7 @@ const MotionPlayConfig = Object.freeze({
     minimumSpawnIntervalMs: 650,
     negativeChance: 0.16,
     donMusgoShare: 0.4,
-    powerChance: 0.05,
+    powerChance: 0.08,
     slowSeconds: 4,
     speedSeconds: 6,
     rudolphSeconds: 8,

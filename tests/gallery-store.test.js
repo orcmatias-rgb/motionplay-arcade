@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { arrange, retained } = require('../gallery-store.js');
+const { arrange, retained, photosFor } = require('../gallery-store.js');
 
 const photos = [
     { id: 1, score: 80 }, { id: 2, score: 400 }, { id: 3, score: 250 },
@@ -25,4 +25,12 @@ test('el límite de memoria conserva un récord antiguo entre cuarenta fotos', (
     assert.equal(kept.length, 40);
     assert.ok(kept.some(photo => photo.id === 1));
     assert.ok(!kept.some(photo => photo.id === 2));
+});
+
+test('una partida conserva las dos fotos sin duplicar su lugar en el podio', () => {
+    const image = 'data:image/jpeg;base64,AA==';
+    const entry = { id: 9, score: 500, images: { spontaneous: image, posed: image } };
+    assert.deepEqual(photosFor(entry).map(photo => photo.kind), ['spontaneous', 'posed']);
+    assert.equal(arrange([...photos, entry]).leaders.filter(photo => photo.id === 9).length, 1);
+    assert.deepEqual(photosFor({ id: 10, image, score: 100 }).map(photo => photo.kind), ['spontaneous']);
 });
