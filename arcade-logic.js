@@ -25,7 +25,14 @@ const ArcadeLogic = (() => {
         return { x: startX, y: spawnY, vx: (apexX - startX) / (vy / gravity), vy, apexY, apexX };
     }
 
-    return { durationMs, secondsRemaining, segmentDistance, launch };
+    function chooseObjectIndex(config, random = Math.random) {
+        const roll = random();
+        if (roll < config.negativeChance) return random() < config.donMusgoShare ? 7 : 6;
+        if (roll < config.negativeChance + config.powerChance) return 8 + Math.floor(random() * 3);
+        return Math.floor(random() * 6);
+    }
+
+    return { durationMs, secondsRemaining, segmentDistance, launch, chooseObjectIndex };
 })();
 
 if (typeof module !== 'undefined') module.exports = ArcadeLogic;

@@ -12,6 +12,11 @@
     <div id="game-container">
         <div id="brand">MOTIONPLAY <span>ARCADE</span><small>CHRISTMAS RESCUE</small></div>
         <div id="background"></div>
+        <div id="ambient-characters" aria-hidden="true">
+            <img class="visitor visitor-elf" src="visitor-elf.svg" alt="">
+            <img class="visitor visitor-santa" src="visitor-santa.svg" alt="">
+            <div class="tree-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
         <div id="snow" aria-hidden="true"></div>
         <canvas id="game-canvas"></canvas>
         <video id="video" playsinline></video>
@@ -23,14 +28,16 @@
             <div id="score-container">PUNTOS <span id="score">0</span></div>
             <div id="timer-container">TIEMPO <span id="timer">2:00</span></div>
         </div>
+        <div id="power-banner" aria-live="polite"></div>
 
         <div id="start-screen">
             <div class="eyebrow">MOTIONPLAY ARCADE PRESENTA</div>
             <h1>CHRISTMAS<br>RESCUE</h1>
             <h2>¡SALVA LA NAVIDAD!</h2>
-            <p>Rescata regalos y adornos moviendo tu mano frente a la cámara.</p>
+            <p>Rescata regalos con tu mano y descubre los poderes de Santa, Rudolph y tiempo lento.</p>
             <p>Evita el carbón y a Don Musgo. Tienes 2 minutos para salvar la Navidad.</p>
-            <p class="photo-notice">Durante la partida tomaremos una foto de recuerdo con tu cámara. Se mostrará al final y no se guardará.</p>
+            <p class="photo-notice">Durante la partida tomaremos una foto de recuerdo. Al final podrás verla.</p>
+            <label class="gallery-consent"><input id="gallery-consent" type="checkbox"> Autorizo guardar mi foto en este computador y mostrarla en la galería de la feria. Si soy menor, tengo permiso de mi apoderado.</label>
             <button id="start-button">JUGAR AHORA</button>
         </div>
         
@@ -38,7 +45,14 @@
             <h1>¡SALVASTE LA NAVIDAD!</h1>
             <div id="final-photo-frame" hidden><img id="final-photo" alt="Foto de recuerdo tomada durante la partida"></div>
             <p>Puntuación final: <span id="final-score">0</span></p>
-            <button id="restart-button">JUGAR DE NUEVO</button>
+            <button id="restart-button">NUEVA PARTIDA</button>
+        </div>
+        <div id="gallery-screen" hidden>
+            <div class="eyebrow">RECUERDOS DE LA FERIA</div>
+            <h1>HÉROES DE LA NAVIDAD</h1>
+            <div id="gallery-photos"></div>
+            <button id="gallery-play-button">NUEVA PARTIDA</button>
+            <button id="clear-gallery-button" type="button">BORRAR GALERÍA LOCAL</button>
         </div>
         
         <div id="loading">
@@ -58,6 +72,7 @@
 
 <script src="arcade-config.js"></script>
 <script src="arcade-logic.js"></script>
+<script src="gallery-store.js"></script>
 <script src="christmas-objects.js"></script>
 <script src="arcade-audio.js"></script>
 <script src="game.js"></script>

@@ -16,6 +16,12 @@ const gameState = {
     startTime: 0,
     captureTime: 0,
     photoCaptured: false,
+    galleryConsent: false,
+    galleryTimer: null,
+    galleryRotation: null,
+    slowUntil: 0,
+    rudolphUntil: 0,
+    powerMessageUntil: 0,
     bladeTrails: [],
     cameraWidth: 0,
     cameraHeight: 0,
@@ -45,6 +51,10 @@ const restartButton = document.getElementById('restart-button');
 const finalScoreElement = document.getElementById('final-score');
 const loadingScreen = document.getElementById('loading');
 const countdownScreen = document.getElementById('countdown');
+const powerBanner = document.getElementById('power-banner');
+const galleryScreen = document.getElementById('gallery-screen');
+const galleryPhotos = document.getElementById('gallery-photos');
+const galleryConsentCheckbox = document.getElementById('gallery-consent');
 
 function visibleGameSize() {
     const height = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -313,8 +323,7 @@ function spawnObject() {
 
 function spawnFruit() {
     const choices = ChristmasObjects.types;
-    const negative = Math.random() < MotionPlayConfig.negativeChance;
-    const objectType = negative ? (Math.random() < MotionPlayConfig.donMusgoShare ? choices[7] : choices[6]) : choices[Math.floor(Math.random() * 6)];
+    const objectType = choices[ArcadeLogic.chooseObjectIndex(MotionPlayConfig)];
     const fruit = objectType.make();
     const launch = ArcadeLogic.launch(visibleGameSize());
     fruit.position.x = launch.x;
@@ -439,12 +448,19 @@ function sliceFruit(fruit) {
     
     // Create explosion particles
     createFruitExplosion(fruit);
+    if (fruit.type.power) {
+        triggerPower(fruit.type.power);
+        showImpact(fruit, false);
+        removeGameObject(fruit.mesh);
+        return;
+    }
     
     // Rescue points and visible penalty for a hostile object.
-    gameState.score = Math.max(0, gameState.score + fruit.type.points);
+    const points = fruit.type.points > 0 && performance.now() < gameState.rudolphUntil ? fruit.type.points * 2 : fruit.type.points;
+    gameState.score = Math.max(0, gameState.score + points);
     scoreElement.textContent = gameState.score;
     const notice = document.getElementById('hit-notice');
-    notice.textContent = `${fruit.type.points > 0 ? '+' : ''}${fruit.type.points} · ${fruit.type.name}`;
+    notice.textContent = `${points > 0 ? '+' : ''}${points} · ${fruit.type.name}`;
     notice.classList.toggle('danger', !!fruit.type.negative);
     notice.classList.remove('show');
     void notice.offsetWidth;
@@ -461,10 +477,47 @@ function sliceFruit(fruit) {
     removeGameObject(fruit.mesh);
 }
 
+function triggerPower(kind) {
+    const now = performance.now();
+    if (kind === 'slow') {
+        gameState.slowUntil = now + MotionPlayConfig.slowSeconds * 1000;
+        gameState.powerMessage = '❄ TIEMPO LENTO';
+    } else if (kind === 'santa') {
+        let rescued = 0;
+        gameState.fruits.forEach(object => {
+            if (object.sliced || object.type.negative || object.type.power) return;
+            object.sliced = true;
+            const points = now < gameState.rudolphUntil ? object.type.points * 2 : object.type.points;
+            gameState.score += points;
+            createFruitExplosion(object);
+            removeGameObject(object.mesh);
+            rescued++;
+        });
+        scoreElement.textContent = gameState.score;
+        gameState.powerMessage = `SANTA AL RESCATE · ${rescued} REGALOS`;
+    } else if (kind === 'rudolph') {
+        gameState.rudolphUntil = now + MotionPlayConfig.rudolphSeconds * 1000;
+        gameState.powerMessage = 'RUDOLPH · PUNTOS x2';
+    }
+    gameState.powerMessageUntil = now + 2200;
+    ArcadeAudio.power(kind);
+    updatePowerBanner(now);
+}
+
+function updatePowerBanner(now) {
+    const slow = now < gameState.slowUntil;
+    const bonus = now < gameState.rudolphUntil;
+    document.getElementById('game-container').classList.toggle('slow-active', slow);
+    if (slow) powerBanner.textContent = `❄ SLOW · ${Math.ceil((gameState.slowUntil - now) / 1000)}s`;
+    else if (bonus) powerBanner.textContent = `RUDOLPH · PUNTOS x2 · ${Math.ceil((gameState.rudolphUntil - now) / 1000)}s`;
+    else powerBanner.textContent = now < gameState.powerMessageUntil ? gameState.powerMessage : '';
+    powerBanner.classList.toggle('visible', !!powerBanner.textContent);
+}
+
 function removeGameObject(object) {
     scene.remove(object);
     // Procedural meshes have unique geometry but share materials.
-    object.traverse(part => { if (part.geometry) part.geometry.dispose(); });
+    object.traverse(part => { if (part.geometry && !part.isSprite) part.geometry.dispose(); });
 }
 
 // Create explosion effect for sliced fruit
@@ -527,6 +580,10 @@ function showImpact(object, danger, kind) {
         flash.classList.remove('active');
         void flash.offsetWidth;
         flash.classList.add('active');
+        const container = document.getElementById('game-container');
+        container.classList.remove('impact-shake');
+        void container.offsetWidth;
+        container.classList.add('impact-shake');
     }
 }
 
@@ -573,10 +630,11 @@ function gameLoop(timestamp) {
             gameState.spawnInterval = Math.max(MotionPlayConfig.minimumSpawnIntervalMs, gameState.spawnInterval - 12);
         }
         
-        updateObjects(deltaTime);
+        updateObjects(deltaTime * (timestamp < gameState.slowUntil ? .3 : 1));
         updateParticles(deltaTime);
         checkCollisions();
         updateBladeTrails();
+        updatePowerBanner(timestamp);
         
         // Render the scene
         renderer.render(scene, camera);
@@ -593,6 +651,10 @@ function gameLoop(timestamp) {
 function startGame() {
     if (gameState.isCountingDown || gameState.isGameActive) return;
     ArcadeAudio.unlock();
+    gameState.galleryConsent = galleryConsentCheckbox.checked;
+    galleryScreen.hidden = true;
+    clearTimeout(gameState.galleryTimer);
+    clearInterval(gameState.galleryRotation);
     finalPhotoElement.removeAttribute('src');
     finalPhotoFrame.hidden = true;
     gameState.photoCaptured = false;
@@ -630,6 +692,10 @@ function beginGame() {
     gameState.spawnInterval = gameState.defaultSpawnInterval;  // Use default value
     gameState.lastFrameTime = 0;
     gameState.frameCount = 0;  // Reset frame counter
+    gameState.slowUntil = 0;
+    gameState.rudolphUntil = 0;
+    gameState.powerMessageUntil = 0;
+    updatePowerBanner(gameState.startTime);
     
     // Clear any existing objects
     gameState.fruits.forEach(fruit => removeGameObject(fruit.mesh));
@@ -663,13 +729,60 @@ function beginGame() {
 // End the game
 function endGame() {
     gameState.isGameActive = false;
+    document.getElementById('game-container').classList.remove('slow-active');
     
     // Update final score
     finalScoreElement.textContent = gameState.score;
     finalPhotoFrame.hidden = !finalPhotoElement.getAttribute('src');
+    if (gameState.galleryConsent && finalPhotoElement.getAttribute('src')) {
+        GalleryStore.add(finalPhotoElement.src, gameState.score).catch(error => console.warn('Galería local no disponible', error));
+    }
     
     // Show game over screen
     gameOverScreen.style.display = 'flex';
+    gameState.galleryTimer = setTimeout(showGallery, MotionPlayConfig.galleryIdleSeconds * 1000);
+}
+
+function showWelcome() {
+    clearTimeout(gameState.galleryTimer);
+    clearInterval(gameState.galleryRotation);
+    galleryScreen.hidden = true;
+    gameOverScreen.style.display = 'none';
+    finalPhotoElement.removeAttribute('src');
+    finalPhotoFrame.hidden = true;
+    galleryConsentCheckbox.checked = false;
+    startScreen.style.display = 'flex';
+}
+
+async function showGallery() {
+    clearInterval(gameState.galleryRotation);
+    gameOverScreen.style.display = 'none';
+    galleryScreen.hidden = false;
+    let photos = [];
+    try { photos = await GalleryStore.list(); }
+    catch (error) { console.warn('Galería local no disponible', error); }
+    let offset = 0;
+    const render = () => {
+        galleryPhotos.replaceChildren();
+        if (!photos.length) {
+            galleryPhotos.textContent = '¡Sé el primero en aparecer en la galería!';
+            return;
+        }
+        for (let i = 0; i < Math.min(4, photos.length); i++) {
+            const photo = photos[(offset + i) % photos.length];
+            const card = document.createElement('figure');
+            const image = document.createElement('img');
+            const caption = document.createElement('figcaption');
+            image.src = photo.image;
+            image.alt = 'Jugador que salvó la Navidad';
+            caption.textContent = `${photo.score} PUNTOS`;
+            card.append(image, caption);
+            galleryPhotos.appendChild(card);
+        }
+        offset = (offset + 1) % photos.length;
+    };
+    render();
+    gameState.galleryRotation = setInterval(render, 5000);
 }
 
 // Handle window resize
@@ -687,7 +800,13 @@ function onWindowResize() {
 async function init() {
     // Setup event listeners
     startButton.addEventListener('click', startGame);
-    restartButton.addEventListener('click', startGame);
+    restartButton.addEventListener('click', showWelcome);
+    document.getElementById('gallery-play-button').addEventListener('click', showWelcome);
+    document.getElementById('clear-gallery-button').addEventListener('click', async () => {
+        if (!confirm('¿Borrar todas las fotos guardadas en este computador?')) return;
+        try { await GalleryStore.clear(); await showGallery(); }
+        catch (error) { console.warn('No se pudo borrar la galería local', error); }
+    });
     window.addEventListener('resize', onWindowResize);
     
     // Set canvas dimensions

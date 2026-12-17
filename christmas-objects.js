@@ -3,6 +3,11 @@ const ChristmasObjects = (() => {
     const mat = color => new THREE.MeshLambertMaterial({ color });
     const red = mat(0xcf3344), green = mat(0x168565), gold = mat(0xf6c65a);
     const white = mat(0xfff4de), dark = mat(0x372b48), blue = mat(0x4c98d1);
+    const icy = mat(0x5aaed2), santaRed = mat(0xb43850), reindeerBrown = mat(0x9e6842), reindeerBase = mat(0x7c543e), skin = mat(0xf3c49c);
+    const musgoTexture = new THREE.TextureLoader().load('don-musgo.png');
+    musgoTexture.encoding = THREE.sRGBEncoding;
+    const musgoMaterial = new THREE.SpriteMaterial({ map: musgoTexture, transparent: true, depthWrite: false });
+    const auraMaterial = new THREE.MeshBasicMaterial({ color:0x89eb67, transparent:true, opacity:.8 });
     const add = (group, geometry, material, x = 0, y = 0, z = 0) => {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.set(x, y, z);
@@ -67,22 +72,45 @@ const ChristmasObjects = (() => {
     }
     function donMusgo() {
         const g = new THREE.Group();
-        const coat = mat(0x183f66), brass = mat(0xc89343), glow = new THREE.MeshLambertMaterial({ color:0xffd970, emissive:0x9b610e });
-        // Angular leaf head and long blue coat give him a distinct silhouette.
-        add(g,new THREE.ConeGeometry(.83,1.75,5),green,0,.84);
-        ball(g,.7,green,0,.68,.05);
-        add(g,new THREE.ConeGeometry(.64,1.85,6),coat,0,-.58);
-        cylinder(g,.22,.22,1.25,green,-.76,-.45).rotation.z=-.35;
-        cylinder(g,.22,.22,1.05,green,.72,-.36).rotation.z=.35;
-        ball(g,.18,glow,-.27,.78,.65); ball(g,.18,glow,.27,.78,.65);
-        box(g,.48,.09,.12,dark,0,.37,.7);
-        box(g,.65,.16,.3,brass,0,-.72,.63);
-        box(g,.43,.2,.7,dark,-.38,-1.52,.05);
-        box(g,.43,.2,.7,dark,.38,-1.52,.05);
-        // Lantern that steals the workshop's light.
-        cylinder(g,.08,.08,.7,brass,1.03,-.91);
-        box(g,.56,.7,.4,brass,1.03,-1.43,.12);
-        box(g,.37,.47,.43,glow,1.03,-1.43,.18);
+        const sprite = new THREE.Sprite(musgoMaterial);
+        sprite.scale.set(5.4, 5.4, 1);
+        g.add(sprite);
+        const aura = add(g, new THREE.TorusGeometry(2.15, .12, 8, 28), auraMaterial, 0, 0, -.15);
+        aura.rotation.z = .15;
+        return g;
+    }
+    function medallion(material) {
+        const g = new THREE.Group();
+        ball(g, 1.27, material);
+        add(g, new THREE.TorusGeometry(1.26, .17, 8, 28), gold, 0, 0, .35);
+        return g;
+    }
+    function slowPower() {
+        const g = medallion(icy);
+        for (let i = 0; i < 6; i++) {
+            const bar = box(g, .13, 1.62, .14, white, 0, 0, 1.2);
+            bar.rotation.z = i * Math.PI / 6;
+        }
+        return g;
+    }
+    function santaPower() {
+        const g = medallion(santaRed);
+        ball(g, .67, white, 0, -.22, 1.11);
+        ball(g, .51, skin, 0, .07, 1.42);
+        add(g, new THREE.ConeGeometry(.55, .85, 12), red, 0, .76, 1.37);
+        ball(g, .17, white, 0, 1.13, 1.38);
+        ball(g, .08, dark, -.2, .17, 1.84); ball(g, .08, dark, .2, .17, 1.84);
+        return g;
+    }
+    function rudolphPower() {
+        const g = medallion(reindeerBase), brown = reindeerBrown;
+        ball(g, .62, brown, 0, -.04, 1.12);
+        ball(g, .2, red, 0, -.26, 1.69);
+        ball(g, .08, dark, -.23, .12, 1.64); ball(g, .08, dark, .23, .12, 1.64);
+        for (const side of [-1, 1]) {
+            const horn = cylinder(g, .09, .09, .95, brown, side * .48, .72, 1.12);
+            horn.rotation.z = side * .45;
+        }
         return g;
     }
     const types = [
@@ -93,7 +121,10 @@ const ChristmasObjects = (() => {
         { name:'Campana', points:20, color:0xf6c65a, make:bell },
         { name:'Regalo dorado', points:100, color:0xf6c65a, make:()=>gift(true) },
         { name:'Carbón travieso', points:-MotionPlayConfig.coalPenalty, color:0x772b45, make:coal, negative:true, kind:'coal' },
-        { name:'Don Musgo', points:-MotionPlayConfig.donMusgoPenalty, color:0x43b890, make:donMusgo, negative:true, kind:'musgo' }
+        { name:'Don Musgo', points:-MotionPlayConfig.donMusgoPenalty, color:0x43b890, make:donMusgo, negative:true, kind:'musgo' },
+        { name:'Tiempo lento', points:0, color:0x9ceaff, make:slowPower, power:'slow' },
+        { name:'Santa al rescate', points:0, color:0xffd780, make:santaPower, power:'santa' },
+        { name:'Rudolph', points:0, color:0xff626e, make:rudolphPower, power:'rudolph' }
     ];
     return { types };
 })();

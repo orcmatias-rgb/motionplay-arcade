@@ -27,3 +27,13 @@ test('trayectorias llegan a alturas variadas y permanecen en el área visible', 
         assert.ok(Math.abs(shot.apexX) <= view.width / 2 - 3);
     }
 });
+
+test('selección de enemigos y poderes respeta los rangos configurados', () => {
+    const { chooseObjectIndex } = require('../arcade-logic.js');
+    const config = { negativeChance: .25, donMusgoShare: .4, powerChance: .09 };
+    const sequence = values => { let i = 0; return () => values[i++]; };
+    assert.equal(chooseObjectIndex(config, sequence([.1, .2])), 7);
+    assert.equal(chooseObjectIndex(config, sequence([.1, .8])), 6);
+    assert.equal(chooseObjectIndex(config, sequence([.3, .99])), 10);
+    assert.equal(chooseObjectIndex(config, sequence([.8, .5])), 3);
+});
