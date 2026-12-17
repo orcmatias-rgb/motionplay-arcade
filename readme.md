@@ -9,11 +9,17 @@ Sirve este directorio por HTTP local, por ejemplo `python3 -m http.server 8000`,
 ## Juego
 
 - Cuenta regresiva de 3, 2, 1 y partida de 2 minutos. El tiempo y los puntos se muestran durante el juego. Una mano activa controla los cortes.
-- Seis objetos navideños positivos tridimensionales. Carbón (-20) y Don Musgo (-100) son enemigos; su frecuencia y penalizaciones se configuran en `arcade-config.js`.
-- Don Musgo tiene arte original generado para este proyecto, presentado como personaje 3D prerenderizado en el motor Three.js. La imagen fuente se conserva en `don-musgo.png`.
-- Tres regalos de poder: tiempo lento por 4 segundos, Santa rescata todos los objetos positivos presentes y Rudolph duplica los puntos durante 8 segundos. Sus apariciones son aleatorias y configurables.
-- Taller navideño original `workshop-scene.jpg`, nieve, luces que parpadean y visitas animadas de un duende y Santa en segundo plano. Los visitantes son SVG originales de este proyecto.
+- Seis objetos navideños positivos tridimensionales con materiales y luces mejorados. Carbón (-20) y Don Musgo (-100) son enemigos; su frecuencia y penalizaciones se configuran en `arcade-config.js`.
+- Don Musgo conserva su ilustración original sin el aro verde. Santa y el carbón tienen nuevos personajes prerenderizados con el mismo acabado, en `santa-premium.png` y `coal-premium.png`. Los tres usan una sola textura cada uno y no requieren animación esquelética.
+- Cuatro poderes: tiempo lento por 4 segundos, Santa rescata todos los objetos positivos presentes, Rudolph duplica los puntos durante 8 segundos y velocidad x2 durante 6 segundos aumenta la frecuencia de lanzamientos y el alcance del corte. Todos muestran su duración o mensaje de efecto, partículas y una señal musical propia. Sus apariciones son aleatorias y configurables.
+- Taller navideño original `workshop-scene.jpg`, nieve, luces que parpadean y visitas animadas de un duende y Santa en segundo plano.
 - Trayectorias variadas y colisiones sobre el recorrido entre dos muestras de la mano para reconocer movimientos rápidos.
+
+## Música y premios
+
+La banda sonora y los efectos se sintetizan en `arcade-audio.js`; no se reproduce ni descarga ningún archivo musical. La melodía cambia gradualmente de tempo entre menú, partida, velocidad x2, tiempo lento y últimos 15 segundos. Hay señales distintas para regalos y adornos, combos, carbón, Don Musgo, poderes y cierre. El botón de música permite activarla desde el menú; al iniciar se activa si el jugador no la apagó. Los navegadores requieren un clic para iniciar audio. La música vuelve al pasar a la galería.
+
+El récord se guarda en `localStorage` en el equipo local. Los umbrales de premios se configuran en `arcade-config.js` (`prizeThresholds`). Están en `null` hasta que la feria defina los puntajes oficiales; al configurarlos, se anuncia la categoría y el gran premio recibe una celebración propia. No se modifica la puntuación por combos.
 
 ## Fotos y galería local
 
@@ -21,8 +27,8 @@ El juego toma una foto aleatoria durante la partida y la muestra al terminar. Pa
 
 ## Verificación
 
-Ejecuta `node --test tests/*.test.js` y `node --check game.js`. Se debe validar cámara USB, sonido, sensibilidad de colisiones y rendimiento con el computador y pantalla de la feria.
+Ejecuta `node --test tests/*.test.js`, `node --check game.js`, `node --check christmas-objects.js` y `node --check arcade-audio.js`. Se debe validar cámara USB, sonido, sensibilidad de colisiones y rendimiento con el computador, altavoces y pantalla de la feria.
 
 ## Licencias y atribución
 
-El README del proyecto original declara “MIT License”, pero falta un archivo `LICENSE` formal. Confirma ese aviso antes del uso comercial y conserva la atribución a CollidingScopes. Los nuevos modelos procedurales, SVG y efectos son originales; las imágenes del taller y Don Musgo fueron generadas para este proyecto. Revisa también las condiciones de Three.js y MediaPipe antes de distribuir el juego comercialmente.
+El README del proyecto original declara “MIT License”, pero falta un archivo `LICENSE` formal. Confirma ese aviso antes del uso comercial y conserva la atribución a CollidingScopes. Los nuevos modelos procedurales y efectos son originales; las imágenes del taller y los personajes fueron generadas para este proyecto. La partitura y efectos de WebAudio se programaron aquí sin muestras externas. Revisa también las condiciones de Three.js y MediaPipe antes de distribuir el juego comercialmente.

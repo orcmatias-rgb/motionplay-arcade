@@ -20,8 +20,12 @@ const gameState = {
     galleryTimer: null,
     galleryRotation: null,
     slowUntil: 0,
+    speedUntil: 0,
     rudolphUntil: 0,
+    combo: 0,
+    lastHitTime: 0,
     powerMessageUntil: 0,
+    hadTimedPower: false,
     bladeTrails: [],
     cameraWidth: 0,
     cameraHeight: 0,
@@ -52,6 +56,10 @@ const finalScoreElement = document.getElementById('final-score');
 const loadingScreen = document.getElementById('loading');
 const countdownScreen = document.getElementById('countdown');
 const powerBanner = document.getElementById('power-banner');
+const powerTimers = document.getElementById('power-timers');
+const soundButton = document.getElementById('sound-button');
+const resultAward = document.getElementById('result-award');
+let audioPreference = null;
 const galleryScreen = document.getElementById('gallery-screen');
 const galleryPhotos = document.getElementById('gallery-photos');
 const galleryConsentCheckbox = document.getElementById('gallery-consent');
@@ -83,12 +91,15 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x000000, 0.2);
 
 // Lighting
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
 scene.add(ambientLight);
 
 const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
 directionalLight.position.set(0, 10, 10);
 scene.add(directionalLight);
+const warmFill = new THREE.DirectionalLight(0xffc978, .35);
+warmFill.position.set(-7, 4, 6);
+scene.add(warmFill);
 
 // Camera position
 camera.position.z = 20;
@@ -429,7 +440,8 @@ function checkCollisions() {
     gameState.checkedHandSample = gameState.handSample;
     const start = { x: gameState.prevFingerTip.x * window.innerWidth, y: gameState.prevFingerTip.y * window.innerHeight };
     const end = { x: gameState.fingerTip.x * window.innerWidth, y: gameState.fingerTip.y * window.innerHeight };
-    if (Math.hypot(end.x - start.x, end.y - start.y) < MotionPlayConfig.minimumSwipeDistancePixels) return;
+    const speed = performance.now() < gameState.speedUntil;
+    if (Math.hypot(end.x - start.x, end.y - start.y) < MotionPlayConfig.minimumSwipeDistancePixels * (speed ? .5 : 1)) return;
     const view = visibleGameSize();
     gameState.fruits.forEach(fruit => {
         if (fruit.sliced) return;
@@ -437,7 +449,7 @@ function checkCollisions() {
             x: (fruit.mesh.position.x / view.width + .5) * window.innerWidth,
             y: (.5 - fruit.mesh.position.y / view.height) * window.innerHeight
         };
-        if (ArcadeLogic.segmentDistance(point, start, end) <= MotionPlayConfig.hitRadiusPixels) sliceFruit(fruit);
+        if (ArcadeLogic.segmentDistance(point, start, end) <= MotionPlayConfig.hitRadiusPixels * (speed ? 1.8 : 1)) sliceFruit(fruit);
     });
 }
 
@@ -456,20 +468,30 @@ function sliceFruit(fruit) {
     }
     
     // Rescue points and visible penalty for a hostile object.
-    const points = fruit.type.points > 0 && performance.now() < gameState.rudolphUntil ? fruit.type.points * 2 : fruit.type.points;
+    const doubled = fruit.type.points > 0 && performance.now() < gameState.rudolphUntil;
+    const points = doubled ? fruit.type.points * 2 : fruit.type.points;
     gameState.score = Math.max(0, gameState.score + points);
     scoreElement.textContent = gameState.score;
     const notice = document.getElementById('hit-notice');
-    notice.textContent = `${points > 0 ? '+' : ''}${points} · ${fruit.type.name}`;
+    notice.textContent = `${points > 0 ? '+' : ''}${points}${doubled ? ' X2' : ''} · ${fruit.type.name}`;
     notice.classList.toggle('danger', !!fruit.type.negative);
+    notice.classList.toggle('golden', doubled);
     notice.classList.remove('show');
     void notice.offsetWidth;
     notice.classList.add('show');
     if (fruit.type.negative) {
+        gameState.combo = 0;
         ArcadeAudio.danger(fruit.type.kind);
         showImpact(fruit, true, fruit.type.kind);
     } else {
-        ArcadeAudio.rescue(fruit.type.points >= 50);
+        const now = performance.now();
+        gameState.combo = now - gameState.lastHitTime < 2200 ? gameState.combo + 1 : 1;
+        gameState.lastHitTime = now;
+        ArcadeAudio.rescue(fruit.type.name, fruit.type.points >= 50, doubled);
+        if (gameState.combo >= 3 && gameState.combo % 3 === 0) {
+            ArcadeAudio.combo(gameState.combo);
+            notice.textContent += ` · COMBO ${gameState.combo}`;
+        }
         showImpact(fruit, false);
     }
     
@@ -498,20 +520,41 @@ function triggerPower(kind) {
     } else if (kind === 'rudolph') {
         gameState.rudolphUntil = now + MotionPlayConfig.rudolphSeconds * 1000;
         gameState.powerMessage = 'RUDOLPH · PUNTOS x2';
+    } else if (kind === 'speed') {
+        gameState.speedUntil = now + MotionPlayConfig.speedSeconds * 1000;
+        gameState.powerMessage = '⚡ VELOCIDAD X2';
     }
     gameState.powerMessageUntil = now + 2200;
     ArcadeAudio.power(kind);
+    const container = document.getElementById('game-container');
+    container.classList.remove('power-burst');
+    void container.offsetWidth;
+    container.classList.add('power-burst');
     updatePowerBanner(now);
 }
 
 function updatePowerBanner(now) {
     const slow = now < gameState.slowUntil;
     const bonus = now < gameState.rudolphUntil;
-    document.getElementById('game-container').classList.toggle('slow-active', slow);
-    if (slow) powerBanner.textContent = `❄ SLOW · ${Math.ceil((gameState.slowUntil - now) / 1000)}s`;
-    else if (bonus) powerBanner.textContent = `RUDOLPH · PUNTOS x2 · ${Math.ceil((gameState.rudolphUntil - now) / 1000)}s`;
-    else powerBanner.textContent = now < gameState.powerMessageUntil ? gameState.powerMessage : '';
+    const speed = now < gameState.speedUntil;
+    const container = document.getElementById('game-container');
+    container.classList.toggle('slow-active', slow);
+    container.classList.toggle('speed-active', speed);
+    container.classList.toggle('double-active', bonus);
+    const powers = [];
+    if (slow) powers.push(`❄ TIEMPO LENTO ${Math.ceil((gameState.slowUntil - now) / 1000)}s`);
+    if (speed) powers.push(`⚡ VELOCIDAD X2 ${Math.ceil((gameState.speedUntil - now) / 1000)}s`);
+    if (bonus) powers.push(`✦ PUNTOS X2 ${Math.ceil((gameState.rudolphUntil - now) / 1000)}s`);
+    if (!powers.length && gameState.hadTimedPower) {
+        gameState.powerMessage = 'PODER FINALIZADO';
+        gameState.powerMessageUntil = now + 1000;
+    }
+    gameState.hadTimedPower = powers.length > 0;
+    powerTimers.textContent = powers.join('   ·   ');
+    powerTimers.classList.toggle('visible', powers.length > 0);
+    powerBanner.textContent = now < gameState.powerMessageUntil ? gameState.powerMessage : '';
     powerBanner.classList.toggle('visible', !!powerBanner.textContent);
+    ArcadeAudio.setState('game', slow ? 'slow' : speed ? 'speed' : '', ArcadeLogic.secondsRemaining(gameState.startTime, now, MotionPlayConfig.durationSeconds * 1000));
 }
 
 function removeGameObject(object) {
@@ -523,7 +566,7 @@ function removeGameObject(object) {
 // Create explosion effect for sliced fruit
 function createFruitExplosion(fruit) {
     const fruitColor = fruit.type.color;
-    const numParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.points >= 50 ? 22 : 14));
+    const numParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.points >= 50 ? 22 : 14)) * (performance.now() < gameState.speedUntil ? 1.6 : 1);
     
     for (let i = 0; i < numParticles; i++) {
         // Create small particle geometry
@@ -622,7 +665,7 @@ function gameLoop(timestamp) {
         }
         if (!gameState.photoCaptured && timestamp >= gameState.captureTime) capturePhoto();
         // Spawn new objects periodically
-        if (timestamp - gameState.lastSpawnTime > gameState.spawnInterval) {
+        if (timestamp - gameState.lastSpawnTime > gameState.spawnInterval * (timestamp < gameState.speedUntil ? .55 : 1)) {
             spawnObject();
             gameState.lastSpawnTime = timestamp;
             
@@ -651,6 +694,11 @@ function gameLoop(timestamp) {
 function startGame() {
     if (gameState.isCountingDown || gameState.isGameActive) return;
     ArcadeAudio.unlock();
+    if (audioPreference !== false) {
+        ArcadeAudio.setEnabled(true);
+        soundButton.setAttribute('aria-pressed', 'true');
+        soundButton.textContent = '♫ MÚSICA ACTIVADA';
+    }
     gameState.galleryConsent = galleryConsentCheckbox.checked;
     galleryScreen.hidden = true;
     clearTimeout(gameState.galleryTimer);
@@ -693,8 +741,12 @@ function beginGame() {
     gameState.lastFrameTime = 0;
     gameState.frameCount = 0;  // Reset frame counter
     gameState.slowUntil = 0;
+    gameState.speedUntil = 0;
     gameState.rudolphUntil = 0;
+    gameState.combo = 0;
+    gameState.lastHitTime = 0;
     gameState.powerMessageUntil = 0;
+    gameState.hadTimedPower = false;
     updatePowerBanner(gameState.startTime);
     
     // Clear any existing objects
@@ -723,13 +775,30 @@ function beginGame() {
     
     // Start the game
     gameState.isGameActive = true;
+    ArcadeAudio.setState('game');
     requestAnimationFrame(gameLoop);
 }
 
 // End the game
 function endGame() {
     gameState.isGameActive = false;
-    document.getElementById('game-container').classList.remove('slow-active');
+    document.getElementById('game-container').classList.remove('slow-active', 'speed-active', 'double-active');
+    powerTimers.textContent = '';
+    powerTimers.classList.remove('visible');
+    let previousRecord = 0;
+    try { previousRecord = Number(localStorage.getItem('motionplay-record') || 0); }
+    catch (error) { console.warn('Récord local no disponible', error); }
+    const isRecord = gameState.score > previousRecord;
+    if (isRecord) {
+        try { localStorage.setItem('motionplay-record', String(gameState.score)); }
+        catch (error) { console.warn('No se pudo guardar el récord', error); }
+    }
+    const prizes = MotionPlayConfig.prizeThresholds;
+    const level = ['grand', 'gold', 'silver', 'bronze'].find(name => Number.isFinite(prizes[name]) && prizes[name] > 0 && gameState.score >= prizes[name]);
+    const awardNames = { grand: 'GRAN PREMIO', gold: 'PREMIO ORO', silver: 'PREMIO PLATA', bronze: 'PREMIO BRONCE' };
+    resultAward.textContent = [level && awardNames[level], isRecord && '¡NUEVO RÉCORD!'].filter(Boolean).join(' · ');
+    gameOverScreen.classList.toggle('grand-prize', level === 'grand');
+    ArcadeAudio.finish({ record: isRecord, grand: level === 'grand', prize: !!level });
     
     // Update final score
     finalScoreElement.textContent = gameState.score;
@@ -744,6 +813,7 @@ function endGame() {
 }
 
 function showWelcome() {
+    ArcadeAudio.setState('menu');
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
     galleryScreen.hidden = true;
@@ -755,6 +825,7 @@ function showWelcome() {
 }
 
 async function showGallery() {
+    ArcadeAudio.setState('menu');
     clearInterval(gameState.galleryRotation);
     gameOverScreen.style.display = 'none';
     galleryScreen.hidden = false;
@@ -800,6 +871,13 @@ function onWindowResize() {
 async function init() {
     // Setup event listeners
     startButton.addEventListener('click', startGame);
+    soundButton.addEventListener('click', () => {
+        const enabled = ArcadeAudio.setEnabled(soundButton.getAttribute('aria-pressed') !== 'true');
+        audioPreference = enabled;
+        ArcadeAudio.setState(gameState.isGameActive ? 'game' : 'menu');
+        soundButton.setAttribute('aria-pressed', String(enabled));
+        soundButton.textContent = enabled ? '♫ MÚSICA ACTIVADA' : '♫ ACTIVAR MÚSICA';
+    });
     restartButton.addEventListener('click', showWelcome);
     document.getElementById('gallery-play-button').addEventListener('click', showWelcome);
     document.getElementById('clear-gallery-button').addEventListener('click', async () => {

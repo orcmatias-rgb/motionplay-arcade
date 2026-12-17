@@ -87,3 +87,29 @@ button { font: inherit; cursor: pointer; }
 @keyframes screen-shake { 0%,100% { transform: translate(0); } 15% { transform: translate(-7px, 3px); } 30% { transform: translate(7px, -4px); } 45% { transform: translate(-6px, -2px); } 65% { transform: translate(5px, 4px); } 80% { transform: translate(-2px, 1px); } }
 @media (max-width: 700px) { #brand { top: 10px; left: 10px; font-size: .8rem; } #info-container { top: 10px; right: 10px; padding: 8px; gap: 8px; font-size: .65rem; } #info-container span { font-size: 1rem; } #video, #hand-canvas { width: 36vw; right: 12px; bottom: 25px; } #camera-label { display: none; } #hand-status { bottom: 8px; left: 30%; font-size: .55rem; } #start-screen { overflow:auto; } #start-screen p { font-size: .9rem; } #start-screen .photo-notice { font-size: .72rem; } #start-screen .gallery-consent { font-size: .68rem; } #final-photo-frame { width: min(70vw, 430px); } #gallery-photos figure:nth-child(n+3) { display: none; } }
 @media (prefers-reduced-motion: reduce) { #background, #snow, .visitor, .tree-lights i, #game-container.impact-shake { animation: none; } }
+/* Power identity and music controls. Animations use CSS so the camera loop stays light. */
+#sound-button { position:absolute; z-index:10; left:28px; bottom:42px; border:1px solid #f5d88e; border-radius:999px; padding:8px 14px; background:#103e4bdc; color:#ffe7a6; font-size:.7rem; font-weight:900; letter-spacing:.08em; box-shadow:0 5px 18px #082d3b80; }
+#sound-button[aria-pressed="true"] { background:#28634fdd; }
+#power-timers { position:absolute; z-index:6; top:24%; left:50%; transform:translateX(-50%); padding:10px 18px; border:1px solid #fff1c5; border-radius:16px; background:#0c3950df; color:#fff7dd; font-size:clamp(.8rem, 1.6vw, 1.2rem); font-weight:900; letter-spacing:.1em; text-align:center; opacity:0; transition:opacity .3s; white-space:nowrap; pointer-events:none; }
+#power-timers.visible { opacity:1; }
+#power-visual { position:absolute; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity .45s; }
+#game-container.slow-active #power-visual { opacity:1; background:radial-gradient(ellipse at center,transparent 30%,#85cfff4d 85%),repeating-linear-gradient(135deg,transparent 0 80px,#d9f5ff18 81px 83px); animation:frost-drift 5s linear infinite; }
+#game-container.speed-active #power-visual { opacity:.85; background:repeating-linear-gradient(90deg,transparent 0 140px,#effcff55 141px 143px,transparent 150px 240px); mask-image:linear-gradient(90deg,#000,transparent 65%,#000); animation:speed-lines .28s linear infinite; }
+#game-container.double-active #power-visual { opacity:.55; background:radial-gradient(circle at 50% 50%,#ffd86c4d,transparent 48%); animation:gold-pulse 1.3s ease-in-out infinite alternate; }
+#game-container.power-burst #power-banner { animation:power-arrive .8s ease-out; }
+#power-banner { top:12%; font-size:clamp(1.4rem,4vw,3.4rem); border-width:3px; }
+#game-container.slow-active #power-banner { background:#2b7ba4ef; box-shadow:0 0 50px #93dcff; }
+#game-container.speed-active #power-banner { background:#1a7696ef; box-shadow:0 0 50px #a7f4ff; }
+#game-container.double-active #power-banner { background:#a86b19ef; box-shadow:0 0 50px #ffe591; }
+#hit-notice.golden { color:#ffe27a; font-size:2.8rem; text-shadow:0 0 24px #ffce52,0 4px 7px #613f14; }
+#result-award { min-height:1.6em; color:#ffe082; font-weight:900; font-size:1.4rem !important; letter-spacing:.09em; text-shadow:0 0 25px #ffc349; }
+#game-over.grand-prize { animation:grand-glow 1.5s ease-in-out infinite alternate; }
+#game-over.grand-prize h1 { color:#fff0a6; text-shadow:0 6px 0 #b84f4d,0 0 40px #fff8b5; }
+.visitor-santa { width:clamp(90px,13vw,190px); }
+@keyframes power-arrive { 0% { filter:brightness(3); transform:translateX(-50%) scale(2); } 65% { filter:brightness(1.4); } 100% { filter:brightness(1); transform:translateX(-50%) scale(1); } }
+@keyframes speed-lines { to { background-position:-240px 0; } }
+@keyframes frost-drift { to { background-position:160px 160px; } }
+@keyframes gold-pulse { to { opacity:1; filter:brightness(1.5); } }
+@keyframes grand-glow { to { box-shadow:inset 0 0 100px #ffd85e82; } }
+@media (max-width:700px) { #sound-button { left:8px; bottom:43px; font-size:.55rem; padding:6px 8px; } #power-timers { top:21%; max-width:90vw; white-space:normal; font-size:.7rem; } }
+@media (prefers-reduced-motion:reduce) { #power-visual, #game-over.grand-prize { animation:none !important; } }

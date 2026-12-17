@@ -14,7 +14,7 @@
         <div id="background"></div>
         <div id="ambient-characters" aria-hidden="true">
             <img class="visitor visitor-elf" src="visitor-elf.svg" alt="">
-            <img class="visitor visitor-santa" src="visitor-santa.svg" alt="">
+            <img class="visitor visitor-santa" src="santa-premium.png" alt="">
             <div class="tree-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <div id="snow" aria-hidden="true"></div>
@@ -29,12 +29,15 @@
             <div id="timer-container">TIEMPO <span id="timer">2:00</span></div>
         </div>
         <div id="power-banner" aria-live="polite"></div>
+        <div id="power-timers" aria-live="off"></div>
+        <div id="power-visual" aria-hidden="true"></div>
+        <button id="sound-button" type="button" aria-pressed="false">♫ ACTIVAR MÚSICA</button>
 
         <div id="start-screen">
             <div class="eyebrow">MOTIONPLAY ARCADE PRESENTA</div>
             <h1>CHRISTMAS<br>RESCUE</h1>
             <h2>¡SALVA LA NAVIDAD!</h2>
-            <p>Rescata regalos con tu mano y descubre los poderes de Santa, Rudolph y tiempo lento.</p>
+            <p>Rescata regalos con tu mano y descubre los poderes de Santa, Rudolph, tiempo lento y velocidad x2.</p>
             <p>Evita el carbón y a Don Musgo. Tienes 2 minutos para salvar la Navidad.</p>
             <p class="photo-notice">Durante la partida tomaremos una foto de recuerdo. Al final podrás verla.</p>
             <label class="gallery-consent"><input id="gallery-consent" type="checkbox"> Autorizo guardar mi foto en este computador y mostrarla en la galería de la feria. Si soy menor, tengo permiso de mi apoderado.</label>
@@ -45,6 +48,7 @@
             <h1>¡SALVASTE LA NAVIDAD!</h1>
             <div id="final-photo-frame" hidden><img id="final-photo" alt="Foto de recuerdo tomada durante la partida"></div>
             <p>Puntuación final: <span id="final-score">0</span></p>
+            <p id="result-award" aria-live="polite"></p>
             <button id="restart-button">NUEVA PARTIDA</button>
         </div>
         <div id="gallery-screen" hidden>
