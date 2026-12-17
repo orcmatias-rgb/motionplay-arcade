@@ -82,7 +82,7 @@ if (isMobileDevice()) {
     console.log("Mobile device detected, using pixel ratio:", lowerRatio);
 } else {
     // On desktop, we can use the full pixel ratio or cap it for consistency
-    const desktopRatio = Math.min(window.devicePixelRatio, 1.5);
+    const desktopRatio = Math.min(window.devicePixelRatio, 1.25);
     renderer.setPixelRatio(desktopRatio);
     console.log("Desktop device detected, using pixel ratio:", desktopRatio);
 }
@@ -100,6 +100,10 @@ scene.add(directionalLight);
 const warmFill = new THREE.DirectionalLight(0xffc978, .35);
 warmFill.position.set(-7, 4, 6);
 scene.add(warmFill);
+const coolRim = new THREE.DirectionalLight(0xa7dcff, .22);
+coolRim.position.set(6, -2, -4);
+scene.add(coolRim);
+const particleGeometry = new THREE.OctahedronGeometry(1, 0);
 
 // Camera position
 camera.position.z = 20;
@@ -346,9 +350,9 @@ function spawnFruit() {
         x: launch.vx,
         y: launch.vy,
         z: 0,
-        rotationX: Math.random() * 0.08,  // Reduced from 0.1 to 0.08
-        rotationY: Math.random() * 0.08,  // Reduced from 0.1 to 0.08
-        rotationZ: Math.random() * 0.08   // Reduced from 0.1 to 0.08
+        rotationX: (Math.random() - .5) * (objectType.power ? .35 : .85),
+        rotationY: (Math.random() - .5) * (objectType.power ? .45 : 1.1),
+        rotationZ: (Math.random() - .5) * .9
     };
     
     const fruitObject = {
@@ -376,9 +380,9 @@ function updateObjects(deltaTime) {
         fruit.mesh.position.z += fruit.velocity.z * deltaTime;
         
         // Update rotation
-        fruit.mesh.rotation.x += fruit.velocity.rotationX;
-        fruit.mesh.rotation.y += fruit.velocity.rotationY;
-        fruit.mesh.rotation.z += fruit.velocity.rotationZ;
+        fruit.mesh.rotation.x += fruit.velocity.rotationX * deltaTime;
+        fruit.mesh.rotation.y += fruit.velocity.rotationY * deltaTime;
+        fruit.mesh.rotation.z += fruit.velocity.rotationZ * deltaTime;
         
         // Check if fruit is out of screen
         if (fruit.mesh.position.y < -visibleGameSize().height / 2 - 3) {
@@ -418,7 +422,6 @@ function updateParticles(deltaTime) {
         const age = now - particle.createTime;
         if (age > particle.lifetime) {
             scene.remove(particle.mesh);
-            particle.mesh.geometry.dispose();
             particle.mesh.material.dispose();
             return false;
         }
@@ -571,9 +574,9 @@ function createFruitExplosion(fruit) {
     for (let i = 0; i < numParticles; i++) {
         // Create small particle geometry
         const size = 0.3 + Math.random() * 0.4;
-        const geometry = new THREE.SphereGeometry(size, 8, 8);
-        const material = new THREE.MeshLambertMaterial({ color: fruitColor });
-        const particle = new THREE.Mesh(geometry, material);
+        const material = new THREE.MeshBasicMaterial({ color: fruitColor, transparent: true });
+        const particle = new THREE.Mesh(particleGeometry, material);
+        particle.scale.setScalar(size);
         
         // Position at the fruit's location
         particle.position.x = fruit.mesh.position.x;
@@ -754,7 +757,6 @@ function beginGame() {
     if (gameState.particles) {
         gameState.particles.forEach(particle => {
             scene.remove(particle.mesh);
-            particle.mesh.geometry.dispose();
             particle.mesh.material.dispose();
         });
     }

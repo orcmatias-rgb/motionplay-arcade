@@ -9,10 +9,10 @@ Sirve este directorio por HTTP local, por ejemplo `python3 -m http.server 8000`,
 ## Juego
 
 - Cuenta regresiva de 3, 2, 1 y partida de 2 minutos. El tiempo y los puntos se muestran durante el juego. Una mano activa controla los cortes.
-- Seis objetos navideños positivos tridimensionales con materiales y luces mejorados. Carbón (-20) y Don Musgo (-100) son enemigos; su frecuencia y penalizaciones se configuran en `arcade-config.js`.
+- Seis objetos navideños positivos tridimensionales con bordes redondeados, materiales metálicos, textura procedural de papel, lazos en volumen y detalles luminosos integrados. Carbón (-20) y Don Musgo (-100) son enemigos; su frecuencia y penalizaciones se configuran en `arcade-config.js`.
 - Don Musgo conserva su ilustración original sin el aro verde. Santa y el carbón tienen nuevos personajes prerenderizados con el mismo acabado, en `santa-premium.png` y `coal-premium.png`. Los tres usan una sola textura cada uno y no requieren animación esquelética.
-- Cuatro poderes: tiempo lento por 4 segundos, Santa rescata todos los objetos positivos presentes, Rudolph duplica los puntos durante 8 segundos y velocidad x2 durante 6 segundos aumenta la frecuencia de lanzamientos y el alcance del corte. Todos muestran su duración o mensaje de efecto, partículas y una señal musical propia. Sus apariciones son aleatorias y configurables.
-- Taller navideño original `workshop-scene.jpg`, nieve, luces que parpadean y visitas animadas de un duende y Santa en segundo plano.
+- Cuatro poderes: tiempo lento por 4 segundos, Santa rescata todos los objetos positivos presentes, Rudolph duplica los puntos durante 8 segundos y velocidad x2 durante 6 segundos aumenta la frecuencia de lanzamientos y el alcance del corte. Sus iconos interactivos son modelos 3D distintos: copo cristalino, emblema de Santa, medalla dorada con Rudolph y rayo eléctrico. Todos muestran su duración o mensaje de efecto, partículas y una señal musical propia. Sus apariciones son aleatorias y configurables.
+- Taller navideño original `workshop-scene.jpg`, nieve, luces que parpadean y visitas animadas de un duende y Santa en segundo plano. El duende lateral usa ahora `visitor-elf-premium.png`, con el acabado de Don Musgo y conservando la animación de aparición.
 - Trayectorias variadas y colisiones sobre el recorrido entre dos muestras de la mano para reconocer movimientos rápidos.
 
 ## Música y premios
@@ -27,7 +27,7 @@ El juego toma una foto aleatoria durante la partida y la muestra al terminar. Pa
 
 ## Verificación
 
-Ejecuta `node --test tests/*.test.js`, `node --check game.js`, `node --check christmas-objects.js` y `node --check arcade-audio.js`. Se debe validar cámara USB, sonido, sensibilidad de colisiones y rendimiento con el computador, altavoces y pantalla de la feria.
+Ejecuta `node --test tests/*.test.js`, `node --check game.js`, `node --check christmas-objects.js` y `node --check arcade-audio.js`. Abre `visual-review.html` desde el servidor local para comparar todos los modelos interactivos sin iniciar la cámara. La rotación ahora se calcula por tiempo transcurrido, los destellos reutilizan una geometría compartida y la resolución WebGL se limita para cuidar los gráficos integrados. Se debe validar cámara USB, sonido, sensibilidad de colisiones y rendimiento con el computador, altavoces y pantalla de la feria.
 
 ## Licencias y atribución
 

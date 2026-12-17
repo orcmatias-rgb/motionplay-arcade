@@ -8,7 +8,7 @@ button { font: inherit; cursor: pointer; }
 #background::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, #18394a28, transparent 62%), linear-gradient(0deg, #16314635, #193f4d1e 60%, #193c4b30); }
 #ambient-characters { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .visitor { position: absolute; width: clamp(75px, 10vw, 165px); filter: drop-shadow(0 8px 12px #23383791); opacity: 0; }
-.visitor-elf { left: 11%; bottom: 30%; animation: elf-peek 19s ease-in-out infinite; }
+.visitor-elf { left: 9%; bottom: 28%; width: clamp(95px, 12vw, 180px); animation: elf-peek 19s ease-in-out infinite; }
 .visitor-santa { right: 8%; bottom: 31%; animation: santa-peek 27s ease-in-out 5s infinite; }
 .tree-lights { position: absolute; left: 8%; top: 6%; width: 17%; height: 42%; }
 .tree-lights i { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: #fff5a3; box-shadow: 0 0 16px 8px #f8d475bf; animation: twinkle 2.6s ease-in-out infinite alternate; }
