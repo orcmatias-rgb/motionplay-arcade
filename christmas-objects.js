@@ -65,6 +65,26 @@ const ChristmasObjects = (() => {
         box(g,.65,.1,.1,red,0,-.45,1.27);
         return g;
     }
+    function donMusgo() {
+        const g = new THREE.Group();
+        const coat = mat(0x183f66), brass = mat(0xc89343), glow = new THREE.MeshLambertMaterial({ color:0xffd970, emissive:0x9b610e });
+        // Angular leaf head and long blue coat give him a distinct silhouette.
+        add(g,new THREE.ConeGeometry(.83,1.75,5),green,0,.84);
+        ball(g,.7,green,0,.68,.05);
+        add(g,new THREE.ConeGeometry(.64,1.85,6),coat,0,-.58);
+        cylinder(g,.22,.22,1.25,green,-.76,-.45).rotation.z=-.35;
+        cylinder(g,.22,.22,1.05,green,.72,-.36).rotation.z=.35;
+        ball(g,.18,glow,-.27,.78,.65); ball(g,.18,glow,.27,.78,.65);
+        box(g,.48,.09,.12,dark,0,.37,.7);
+        box(g,.65,.16,.3,brass,0,-.72,.63);
+        box(g,.43,.2,.7,dark,-.38,-1.52,.05);
+        box(g,.43,.2,.7,dark,.38,-1.52,.05);
+        // Lantern that steals the workshop's light.
+        cylinder(g,.08,.08,.7,brass,1.03,-.91);
+        box(g,.56,.7,.4,brass,1.03,-1.43,.12);
+        box(g,.37,.47,.43,glow,1.03,-1.43,.18);
+        return g;
+    }
     const types = [
         { name:'Regalo', points:20, color:0xcf3344, make:()=>gift() },
         { name:'Esfera', points:10, color:0x4c98d1, make:ornament },
@@ -72,7 +92,8 @@ const ChristmasObjects = (() => {
         { name:'Estrella', points:50, color:0xf6c65a, make:star },
         { name:'Campana', points:20, color:0xf6c65a, make:bell },
         { name:'Regalo dorado', points:100, color:0xf6c65a, make:()=>gift(true) },
-        { name:'Carbón travieso', points:-50, color:0x772b45, make:coal, negative:true }
+        { name:'Carbón travieso', points:-MotionPlayConfig.coalPenalty, color:0x772b45, make:coal, negative:true, kind:'coal' },
+        { name:'Don Musgo', points:-MotionPlayConfig.donMusgoPenalty, color:0x43b890, make:donMusgo, negative:true, kind:'musgo' }
     ];
     return { types };
 })();

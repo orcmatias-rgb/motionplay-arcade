@@ -1,0 +1,31 @@
+// Pure gameplay calculations shared by the browser and lightweight checks.
+const ArcadeLogic = (() => {
+    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+    const durationMs = 120000;
+
+    function secondsRemaining(startTime, now, lengthMs = durationMs) {
+        return Math.max(0, Math.ceil((lengthMs - (now - startTime)) / 1000));
+    }
+
+    function segmentDistance(point, start, end) {
+        const dx = end.x - start.x, dy = end.y - start.y;
+        const lengthSquared = dx * dx + dy * dy;
+        const t = lengthSquared ? clamp(((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared, 0, 1) : 0;
+        return Math.hypot(point.x - (start.x + dx * t), point.y - (start.y + dy * t));
+    }
+
+    function launch(view, random = Math.random) {
+        const gravity = 8;
+        const spawnY = -view.height / 2 - 1.5;
+        const edge = Math.max(3, view.width * .08);
+        const startX = (random() - .5) * (view.width - edge * 2);
+        const apexY = -view.height / 2 + view.height * (.46 + random() * .34);
+        const apexX = clamp(startX + (random() - .5) * Math.min(14, view.width * .32), -view.width / 2 + edge, view.width / 2 - edge);
+        const vy = Math.sqrt(2 * gravity * (apexY - spawnY));
+        return { x: startX, y: spawnY, vx: (apexX - startX) / (vy / gravity), vy, apexY, apexX };
+    }
+
+    return { durationMs, secondsRemaining, segmentDistance, launch };
+})();
+
+if (typeof module !== 'undefined') module.exports = ArcadeLogic;

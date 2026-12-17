@@ -27,10 +27,11 @@ const ArcadeAudio = (() => {
         tone(880, .24, 'triangle', .08, .07, special ? 1760 : 1320);
         if (special) tone(1320, .35, 'sine', .1, .15, 1980);
     }
-    function danger() {
+    function danger(kind = 'coal') {
         tone(180, .5, 'sawtooth', .17, 0, 55);
         tone(75, .55, 'triangle', .18, .06, 35);
-        tone(520, .13, 'square', .06, 0, 210);
+        tone(kind === 'musgo' ? 720 : 520, kind === 'musgo' ? .3 : .13, 'square', .06, 0, kind === 'musgo' ? 90 : 210);
+        if (kind === 'musgo') tone(140, .7, 'sawtooth', .1, .12, 45);
     }
     function countdown() { tone(580, .12, 'sine', .08); }
     function go() { tone(780, .18, 'sine', .12); tone(1170, .27, 'sine', .1, .12); }
