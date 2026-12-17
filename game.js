@@ -1,27 +1,36 @@
 // Game state
 const gameState = {
     score: 0,
-    lives: 5,
+    missed: 0,
     isGameActive: false,
     fruits: [],
     particles: [],
     lastFrameTime: 0,
-    spawnInterval: 1500,  // Default spawn interval
+    spawnInterval: MotionPlayConfig.spawnIntervalMs,
     lastSpawnTime: 0,
     handLandmarks: null,
     fingerTip: { x: 0, y: 0, z: 0 },
-    prevFingerTip: { x: 0, y: 0, z: 0 },
+    prevFingerTip: null,
+    handSample: 0,
+    checkedHandSample: 0,
+    startTime: 0,
+    captureTime: 0,
+    photoCaptured: false,
+    galleryConsent: false,
+    galleryTimer: null,
+    galleryRotation: null,
+    slowUntil: 0,
+    rudolphUntil: 0,
+    powerMessageUntil: 0,
     bladeTrails: [],
     cameraWidth: 0,
     cameraHeight: 0,
     // Add default values for difficulty parameters
-    defaultSpawnInterval: 1500,
-    defaultLives: 5,
+    defaultSpawnInterval: MotionPlayConfig.spawnIntervalMs,
     // Add spawn range parameters
-    desktopSpawnRange: 24,   // From -15 to +15
-    mobileSpawnRange: 14,     // From -10 to +10
     // Add frame counter for hand landmark drawing
     frameCount: 0,
+    isCountingDown: false,
 };
 
 // DOM elements
@@ -30,13 +39,27 @@ const gameCanvas = document.getElementById('game-canvas');
 const handCanvas = document.getElementById('hand-canvas');
 const handCtx = handCanvas.getContext('2d');
 const scoreElement = document.getElementById('score');
-const livesElement = document.getElementById('lives');
+const timerElement = document.getElementById('timer');
+const handStatusElement = document.getElementById('hand-status');
+const handPointerElement = document.getElementById('hand-pointer');
+const finalPhotoElement = document.getElementById('final-photo');
+const finalPhotoFrame = document.getElementById('final-photo-frame');
 const startScreen = document.getElementById('start-screen');
 const startButton = document.getElementById('start-button');
 const gameOverScreen = document.getElementById('game-over');
 const restartButton = document.getElementById('restart-button');
 const finalScoreElement = document.getElementById('final-score');
 const loadingScreen = document.getElementById('loading');
+const countdownScreen = document.getElementById('countdown');
+const powerBanner = document.getElementById('power-banner');
+const galleryScreen = document.getElementById('gallery-screen');
+const galleryPhotos = document.getElementById('gallery-photos');
+const galleryConsentCheckbox = document.getElementById('gallery-consent');
+
+function visibleGameSize() {
+    const height = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    return { width: height * camera.aspect, height };
+}
 
 // Three.js setup
 const scene = new THREE.Scene();
@@ -51,12 +74,12 @@ if (isMobileDevice()) {
     console.log("Mobile device detected, using pixel ratio:", lowerRatio);
 } else {
     // On desktop, we can use the full pixel ratio or cap it for consistency
-    const desktopRatio = Math.min(window.devicePixelRatio, 2); // Cap at 2 for performance
+    const desktopRatio = Math.min(window.devicePixelRatio, 1.5);
     renderer.setPixelRatio(desktopRatio);
     console.log("Desktop device detected, using pixel ratio:", desktopRatio);
 }
 
-renderer.setSize(window.innerWidth * 0.5, window.innerHeight);
+renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x000000, 0.2);
 
 // Lighting
@@ -80,28 +103,7 @@ function isMobileDevice() {
     return isIOS || isAndroid;
 }
 
-// Fruit and bomb meshes
-const fruitGeometries = [
-    new THREE.SphereGeometry(1.8, 16, 16), // Apple - increased from 1.0 to 1.8
-    new THREE.SphereGeometry(1.6, 16, 16), // Orange - increased from 0.8 to 1.6
-    new THREE.SphereGeometry(2.0, 16, 16), // Watermelon - increased from 1.2 to 2.0
-    new THREE.SphereGeometry(1.5, 16, 16), // Peach - increased from 0.7 to 1.5
-];
-
-const fruitMaterials = [
-    new THREE.MeshLambertMaterial({ color: 0xff0000 }), // Red (Apple)
-    new THREE.MeshLambertMaterial({ color: 0xff7f00 }), // Orange
-    new THREE.MeshLambertMaterial({ color: 0x00cc00 }), // Green (Watermelon)
-    new THREE.MeshLambertMaterial({ color: 0xffccaa }), // Peach
-];
-
-// Add more fruit shapes and colors
-fruitGeometries.push(new THREE.TorusGeometry(1.2, 0.5, 16, 32)); // Donut shape
-fruitMaterials.push(new THREE.MeshLambertMaterial({ color: 0x9900ff })); // Purple
-
-// Add another interesting shape
-fruitGeometries.push(new THREE.ConeGeometry(1.2, 2.2, 16)); // Cone shape for "strawberry"
-fruitMaterials.push(new THREE.MeshLambertMaterial({ color: 0xff6699 })); // Pink
+// Object meshes are built locally in christmas-objects.js.
 
 // MediaPipe Hands setup
 let hands;
@@ -145,47 +147,52 @@ async function setupHandTracking() {
 
 // Handle hand tracking results
 function onHandResults(results) {
-    // Clear the hand canvas on every frame or when we're about to draw
-    if (gameState.frameCount % 2 === 0) {
-        handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
-    }
+    handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
     
     if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
         gameState.handLandmarks = results.multiHandLandmarks[0];
         
-        // Draw landmarks on the hand canvas only on every other frame
-        if (gameState.frameCount % 2 === 0) {
-            drawHandLandmarks(results.multiHandLandmarks[0]);
-        }
+        drawHandLandmarks(results.multiHandLandmarks[0]);
         
         // Always track index finger tip for gameplay (landmark 8)
-        gameState.prevFingerTip = { ...gameState.fingerTip };
-        
         const indexTip = gameState.handLandmarks[8];
+        gameState.prevFingerTip = gameState.handSample ? { ...gameState.fingerTip } : null;
         gameState.fingerTip = {
             x: 1 - indexTip.x,  // Mirror the x coordinate
             y: indexTip.y,
             z: indexTip.z
         };
+        gameState.handSample++;
+        handStatusElement.textContent = 'MANO DETECTADA';
+        handStatusElement.classList.add('detected');
+        handPointerElement.style.display = 'block';
+        handPointerElement.style.left = `${gameState.fingerTip.x * 100}%`;
+        handPointerElement.style.top = `${gameState.fingerTip.y * 100}%`;
         
         // Create blade trail effect when significant movement is detected
         // This should run every frame for smooth gameplay
         const moveThreshold = 0.02;
-        const distance = Math.sqrt(
+        const distance = gameState.prevFingerTip && Math.sqrt(
             Math.pow(gameState.fingerTip.x - gameState.prevFingerTip.x, 2) +
             Math.pow(gameState.fingerTip.y - gameState.prevFingerTip.y, 2)
         );
         
         if (distance > moveThreshold && gameState.isGameActive) {
             createBladeTrail(
-                (gameState.fingerTip.x * window.innerWidth * 0.5),
+                gameState.fingerTip.x * window.innerWidth,
                 gameState.fingerTip.y * window.innerHeight,
-                (gameState.prevFingerTip.x * window.innerWidth * 0.5),
+                gameState.prevFingerTip.x * window.innerWidth,
                 gameState.prevFingerTip.y * window.innerHeight
             );
         }
     } else {
         gameState.handLandmarks = null;
+        gameState.prevFingerTip = null;
+        gameState.handSample = 0;
+        gameState.checkedHandSample = 0;
+        handStatusElement.textContent = 'BUSCANDO MANO';
+        handStatusElement.classList.remove('detected');
+        handPointerElement.style.display = 'none';
     }
     
     // Increment frame counter
@@ -272,18 +279,12 @@ function createBladeTrail(x1, y1, x2, y2) {
     const trail = document.createElement('div');
     trail.className = 'blade-trail';
     trail.style.width = `${length}px`;
-    trail.style.left = `${x1 + window.innerWidth * 0.5}px`; // Add offset to position on game side
+    trail.style.left = `${x1}px`;
     trail.style.top = `${y1}px`;
     trail.style.transform = `rotate(${angle}rad)`;
     
     // Add a random vibrant color to each trail segment
-    const vibrantColors = [
-        'rgba(0, 195, 255, 0.8)',   // Bright blue
-        'rgba(255, 0, 128, 0.8)',    // Hot pink
-        'rgba(0, 255, 128, 0.8)',    // Neon green
-        'rgba(255, 230, 0, 0.8)',    // Bright yellow
-        'rgba(128, 0, 255, 0.8)'     // Purple
-    ];
+    const vibrantColors = ['#fff5c7', '#f5cf70', '#a8f5e6', '#ffdfad'];
     const randomColor = vibrantColors[Math.floor(Math.random() * vibrantColors.length)];
     trail.style.backgroundColor = randomColor;
     
@@ -321,26 +322,18 @@ function spawnObject() {
 }
 
 function spawnFruit() {
-    const fruitIndex = Math.floor(Math.random() * fruitGeometries.length);
-    const fruit = new THREE.Mesh(fruitGeometries[fruitIndex], fruitMaterials[fruitIndex]);
-    
-    // Adjust spawn range based on device type
-    let xRange;
-    if (isMobileDevice()) {
-        xRange = gameState.mobileSpawnRange; // Smaller range for mobile
-    } else {
-        xRange = gameState.desktopSpawnRange; // Original range for desktop
-    }
-    
-    // Position fruit at a random x position at the bottom of the screen
-    fruit.position.x = (Math.random() * xRange) - (xRange / 2);
-    fruit.position.y = -10;
+    const choices = ChristmasObjects.types;
+    const objectType = choices[ArcadeLogic.chooseObjectIndex(MotionPlayConfig)];
+    const fruit = objectType.make();
+    const launch = ArcadeLogic.launch(visibleGameSize());
+    fruit.position.x = launch.x;
+    fruit.position.y = launch.y;
     fruit.position.z = 0;
     
     // Give the fruit a random velocity
     const velocity = {
-        x: (Math.random() - 0.5) * 1.5,  // Reduced from 2 to 1.5
-        y: 10 + Math.random() * 10,        // Reduced from 12+5 to 8+3
+        x: launch.vx,
+        y: launch.vy,
         z: 0,
         rotationX: Math.random() * 0.08,  // Reduced from 0.1 to 0.08
         rotationY: Math.random() * 0.08,  // Reduced from 0.1 to 0.08
@@ -351,7 +344,7 @@ function spawnFruit() {
         mesh: fruit,
         velocity: velocity,
         sliced: false,
-        type: 'fruit'
+        type: objectType
     };
     
     gameState.fruits.push(fruitObject);
@@ -362,6 +355,7 @@ function spawnFruit() {
 function updateObjects(deltaTime) {
     // Update fruits
     gameState.fruits = gameState.fruits.filter(fruit => {
+        if (fruit.sliced) return false;
         // Apply gravity
         fruit.velocity.y -= 8.0 * deltaTime; // Reduced from 9.8 to 8.0 (less gravity)
         
@@ -376,18 +370,12 @@ function updateObjects(deltaTime) {
         fruit.mesh.rotation.z += fruit.velocity.rotationZ;
         
         // Check if fruit is out of screen
-        if (fruit.mesh.position.y < -10) {
-            if (!fruit.sliced) {
-                // Missed a fruit
-                gameState.lives--;
-                livesElement.textContent = gameState.lives;
-                
-                if (gameState.lives <= 0) {
-                    endGame();
-                }
+        if (fruit.mesh.position.y < -visibleGameSize().height / 2 - 3) {
+            if (!fruit.sliced && !fruit.type.negative) {
+                gameState.missed++;
             }
             
-            scene.remove(fruit.mesh);
+            removeGameObject(fruit.mesh);
             return false;
         }
         
@@ -419,6 +407,8 @@ function updateParticles(deltaTime) {
         const age = now - particle.createTime;
         if (age > particle.lifetime) {
             scene.remove(particle.mesh);
+            particle.mesh.geometry.dispose();
+            particle.mesh.material.dispose();
             return false;
         }
         
@@ -435,40 +425,20 @@ function updateParticles(deltaTime) {
 
 // Check collisions between hand and objects
 function checkCollisions() {
-    if (!gameState.handLandmarks) return;
-    
-    // We'll use the index finger tip position for slicing
-    // Updated to use the same coordinate transformation as the blade trail
-    const fingerX = (gameState.fingerTip.x * 40) - 20; // Scale to the game's coordinate system
-    const fingerY = (0.5 - gameState.fingerTip.y) * 15;
-    
-    // Check fruit collisions
+    if (!gameState.handLandmarks || !gameState.prevFingerTip || gameState.checkedHandSample === gameState.handSample) return;
+    gameState.checkedHandSample = gameState.handSample;
+    const start = { x: gameState.prevFingerTip.x * window.innerWidth, y: gameState.prevFingerTip.y * window.innerHeight };
+    const end = { x: gameState.fingerTip.x * window.innerWidth, y: gameState.fingerTip.y * window.innerHeight };
+    if (Math.hypot(end.x - start.x, end.y - start.y) < MotionPlayConfig.minimumSwipeDistancePixels) return;
+    const view = visibleGameSize();
     gameState.fruits.forEach(fruit => {
-        if (!fruit.sliced) {
-            const dx = fruit.mesh.position.x - fingerX;
-            const dy = fruit.mesh.position.y - fingerY;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            
-            // Check for sufficient hand movement speed for slicing
-            const moveSpeed = calculateHandSpeed();
-            const MIN_SLICE_SPEED = 0.04;  // Reduced from 0.1 to 0.05
-            const SLICE_DISTANCE = 5;
-
-            if (distance < SLICE_DISTANCE && moveSpeed > MIN_SLICE_SPEED) {  // Increased from 2.5 to 4.0
-                sliceFruit(fruit);
-            }
-        }
+        if (fruit.sliced) return;
+        const point = {
+            x: (fruit.mesh.position.x / view.width + .5) * window.innerWidth,
+            y: (.5 - fruit.mesh.position.y / view.height) * window.innerHeight
+        };
+        if (ArcadeLogic.segmentDistance(point, start, end) <= MotionPlayConfig.hitRadiusPixels) sliceFruit(fruit);
     });
-}
-
-// Calculate hand movement speed
-function calculateHandSpeed() {
-    if (!gameState.prevFingerTip) return 0;
-    
-    return Math.sqrt(
-        Math.pow(gameState.fingerTip.x - gameState.prevFingerTip.x, 2) +
-        Math.pow(gameState.fingerTip.y - gameState.prevFingerTip.y, 2)
-    );
 }
 
 // Handle fruit slicing
@@ -478,19 +448,82 @@ function sliceFruit(fruit) {
     
     // Create explosion particles
     createFruitExplosion(fruit);
+    if (fruit.type.power) {
+        triggerPower(fruit.type.power);
+        showImpact(fruit, false);
+        removeGameObject(fruit.mesh);
+        return;
+    }
     
-    // Increase score
-    gameState.score += 1;
+    // Rescue points and visible penalty for a hostile object.
+    const points = fruit.type.points > 0 && performance.now() < gameState.rudolphUntil ? fruit.type.points * 2 : fruit.type.points;
+    gameState.score = Math.max(0, gameState.score + points);
     scoreElement.textContent = gameState.score;
+    const notice = document.getElementById('hit-notice');
+    notice.textContent = `${points > 0 ? '+' : ''}${points} · ${fruit.type.name}`;
+    notice.classList.toggle('danger', !!fruit.type.negative);
+    notice.classList.remove('show');
+    void notice.offsetWidth;
+    notice.classList.add('show');
+    if (fruit.type.negative) {
+        ArcadeAudio.danger(fruit.type.kind);
+        showImpact(fruit, true, fruit.type.kind);
+    } else {
+        ArcadeAudio.rescue(fruit.type.points >= 50);
+        showImpact(fruit, false);
+    }
     
     // Remove the original fruit mesh from the scene
-    scene.remove(fruit.mesh);
+    removeGameObject(fruit.mesh);
+}
+
+function triggerPower(kind) {
+    const now = performance.now();
+    if (kind === 'slow') {
+        gameState.slowUntil = now + MotionPlayConfig.slowSeconds * 1000;
+        gameState.powerMessage = '❄ TIEMPO LENTO';
+    } else if (kind === 'santa') {
+        let rescued = 0;
+        gameState.fruits.forEach(object => {
+            if (object.sliced || object.type.negative || object.type.power) return;
+            object.sliced = true;
+            const points = now < gameState.rudolphUntil ? object.type.points * 2 : object.type.points;
+            gameState.score += points;
+            createFruitExplosion(object);
+            removeGameObject(object.mesh);
+            rescued++;
+        });
+        scoreElement.textContent = gameState.score;
+        gameState.powerMessage = `SANTA AL RESCATE · ${rescued} REGALOS`;
+    } else if (kind === 'rudolph') {
+        gameState.rudolphUntil = now + MotionPlayConfig.rudolphSeconds * 1000;
+        gameState.powerMessage = 'RUDOLPH · PUNTOS x2';
+    }
+    gameState.powerMessageUntil = now + 2200;
+    ArcadeAudio.power(kind);
+    updatePowerBanner(now);
+}
+
+function updatePowerBanner(now) {
+    const slow = now < gameState.slowUntil;
+    const bonus = now < gameState.rudolphUntil;
+    document.getElementById('game-container').classList.toggle('slow-active', slow);
+    if (slow) powerBanner.textContent = `❄ SLOW · ${Math.ceil((gameState.slowUntil - now) / 1000)}s`;
+    else if (bonus) powerBanner.textContent = `RUDOLPH · PUNTOS x2 · ${Math.ceil((gameState.rudolphUntil - now) / 1000)}s`;
+    else powerBanner.textContent = now < gameState.powerMessageUntil ? gameState.powerMessage : '';
+    powerBanner.classList.toggle('visible', !!powerBanner.textContent);
+}
+
+function removeGameObject(object) {
+    scene.remove(object);
+    // Procedural meshes have unique geometry but share materials.
+    object.traverse(part => { if (part.geometry && !part.isSprite) part.geometry.dispose(); });
 }
 
 // Create explosion effect for sliced fruit
 function createFruitExplosion(fruit) {
-    const fruitColor = fruit.mesh.material.color.getHex();
-    const numParticles = 12; // Number of particles in explosion
+    const fruitColor = fruit.type.color;
+    const numParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.points >= 50 ? 22 : 14));
     
     for (let i = 0; i < numParticles; i++) {
         // Create small particle geometry
@@ -534,6 +567,43 @@ function createFruitExplosion(fruit) {
     }
 }
 
+function showImpact(object, danger, kind) {
+    const impact = document.createElement('div');
+    impact.className = `impact${danger ? ' impact-danger' : ''}${kind === 'musgo' ? ' impact-musgo' : ''}`;
+    const view = visibleGameSize();
+    impact.style.left = `${50 + object.mesh.position.x / view.width * 100}%`;
+    impact.style.top = `${50 - object.mesh.position.y / view.height * 100}%`;
+    document.getElementById('game-container').appendChild(impact);
+    impact.addEventListener('animationend', () => impact.remove(), { once: true });
+    if (danger) {
+        const flash = document.getElementById('danger-flash');
+        flash.classList.remove('active');
+        void flash.offsetWidth;
+        flash.classList.add('active');
+        const container = document.getElementById('game-container');
+        container.classList.remove('impact-shake');
+        void container.offsetWidth;
+        container.classList.add('impact-shake');
+    }
+}
+
+function capturePhoto() {
+    gameState.photoCaptured = true;
+    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !videoElement.videoWidth) return;
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 450;
+        const context = canvas.getContext('2d');
+        context.translate(canvas.width, 0);
+        context.scale(-1, 1);
+        context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+        finalPhotoElement.src = canvas.toDataURL('image/jpeg', .82);
+    } catch (error) {
+        console.warn('No se pudo capturar la foto de recuerdo', error);
+    }
+}
+
 // Game loop
 function gameLoop(timestamp) {
     if (!gameState.lastFrameTime) {
@@ -544,19 +614,27 @@ function gameLoop(timestamp) {
     gameState.lastFrameTime = timestamp;
     
     if (gameState.isGameActive) {
+        const remaining = ArcadeLogic.secondsRemaining(gameState.startTime, timestamp, MotionPlayConfig.durationSeconds * 1000);
+        timerElement.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+        if (remaining === 0) {
+            endGame();
+            return;
+        }
+        if (!gameState.photoCaptured && timestamp >= gameState.captureTime) capturePhoto();
         // Spawn new objects periodically
         if (timestamp - gameState.lastSpawnTime > gameState.spawnInterval) {
             spawnObject();
             gameState.lastSpawnTime = timestamp;
             
             // Gradually decrease spawn interval for increased difficulty
-            gameState.spawnInterval = Math.max(200, gameState.spawnInterval - 50);  //faster spawn interval as game progresses
+            gameState.spawnInterval = Math.max(MotionPlayConfig.minimumSpawnIntervalMs, gameState.spawnInterval - 12);
         }
         
-        updateObjects(deltaTime);
+        updateObjects(deltaTime * (timestamp < gameState.slowUntil ? .3 : 1));
         updateParticles(deltaTime);
         checkCollisions();
         updateBladeTrails();
+        updatePowerBanner(timestamp);
         
         // Render the scene
         renderer.render(scene, camera);
@@ -571,18 +649,62 @@ function gameLoop(timestamp) {
 
 // Start the game
 function startGame() {
+    if (gameState.isCountingDown || gameState.isGameActive) return;
+    ArcadeAudio.unlock();
+    gameState.galleryConsent = galleryConsentCheckbox.checked;
+    galleryScreen.hidden = true;
+    clearTimeout(gameState.galleryTimer);
+    clearInterval(gameState.galleryRotation);
+    finalPhotoElement.removeAttribute('src');
+    finalPhotoFrame.hidden = true;
+    gameState.photoCaptured = false;
+    gameState.isCountingDown = true;
+    startScreen.style.display = 'none';
+    gameOverScreen.style.display = 'none';
+    countdownScreen.hidden = false;
+    let count = 3;
+    const showCount = () => {
+        countdownScreen.textContent = count;
+        countdownScreen.classList.remove('tick');
+        void countdownScreen.offsetWidth;
+        countdownScreen.classList.add('tick');
+        ArcadeAudio.countdown();
+    };
+    showCount();
+    const timer = setInterval(() => {
+        count--;
+        if (count > 0) return showCount();
+        clearInterval(timer);
+        countdownScreen.hidden = true;
+        gameState.isCountingDown = false;
+        ArcadeAudio.go();
+        beginGame();
+    }, 1000);
+}
+
+function beginGame() {
     // Reset game state
     gameState.score = 0;
-    gameState.lives = gameState.defaultLives;  // Use default value
-    gameState.lastSpawnTime = 0;
+    gameState.missed = 0;
+    gameState.startTime = performance.now();
+    gameState.captureTime = gameState.startTime + MotionPlayConfig.durationSeconds * 1000 * (.25 + Math.random() * .5);
+    gameState.lastSpawnTime = gameState.startTime;
     gameState.spawnInterval = gameState.defaultSpawnInterval;  // Use default value
     gameState.lastFrameTime = 0;
     gameState.frameCount = 0;  // Reset frame counter
+    gameState.slowUntil = 0;
+    gameState.rudolphUntil = 0;
+    gameState.powerMessageUntil = 0;
+    updatePowerBanner(gameState.startTime);
     
     // Clear any existing objects
-    gameState.fruits.forEach(fruit => scene.remove(fruit.mesh));
+    gameState.fruits.forEach(fruit => removeGameObject(fruit.mesh));
     if (gameState.particles) {
-        gameState.particles.forEach(particle => scene.remove(particle.mesh));
+        gameState.particles.forEach(particle => {
+            scene.remove(particle.mesh);
+            particle.mesh.geometry.dispose();
+            particle.mesh.material.dispose();
+        });
     }
     gameState.fruits = [];
     gameState.particles = [];
@@ -593,7 +715,7 @@ function startGame() {
     
     // Update UI
     scoreElement.textContent = gameState.score;
-    livesElement.textContent = gameState.lives;
+    timerElement.textContent = `${Math.floor(MotionPlayConfig.durationSeconds / 60)}:${String(MotionPlayConfig.durationSeconds % 60).padStart(2, '0')}`;
     
     // Hide start screen
     startScreen.style.display = 'none';
@@ -607,45 +729,92 @@ function startGame() {
 // End the game
 function endGame() {
     gameState.isGameActive = false;
+    document.getElementById('game-container').classList.remove('slow-active');
     
     // Update final score
     finalScoreElement.textContent = gameState.score;
+    finalPhotoFrame.hidden = !finalPhotoElement.getAttribute('src');
+    if (gameState.galleryConsent && finalPhotoElement.getAttribute('src')) {
+        GalleryStore.add(finalPhotoElement.src, gameState.score).catch(error => console.warn('Galería local no disponible', error));
+    }
     
     // Show game over screen
     gameOverScreen.style.display = 'flex';
+    gameState.galleryTimer = setTimeout(showGallery, MotionPlayConfig.galleryIdleSeconds * 1000);
+}
+
+function showWelcome() {
+    clearTimeout(gameState.galleryTimer);
+    clearInterval(gameState.galleryRotation);
+    galleryScreen.hidden = true;
+    gameOverScreen.style.display = 'none';
+    finalPhotoElement.removeAttribute('src');
+    finalPhotoFrame.hidden = true;
+    galleryConsentCheckbox.checked = false;
+    startScreen.style.display = 'flex';
+}
+
+async function showGallery() {
+    clearInterval(gameState.galleryRotation);
+    gameOverScreen.style.display = 'none';
+    galleryScreen.hidden = false;
+    let photos = [];
+    try { photos = await GalleryStore.list(); }
+    catch (error) { console.warn('Galería local no disponible', error); }
+    let offset = 0;
+    const render = () => {
+        galleryPhotos.replaceChildren();
+        if (!photos.length) {
+            galleryPhotos.textContent = '¡Sé el primero en aparecer en la galería!';
+            return;
+        }
+        for (let i = 0; i < Math.min(4, photos.length); i++) {
+            const photo = photos[(offset + i) % photos.length];
+            const card = document.createElement('figure');
+            const image = document.createElement('img');
+            const caption = document.createElement('figcaption');
+            image.src = photo.image;
+            image.alt = 'Jugador que salvó la Navidad';
+            caption.textContent = `${photo.score} PUNTOS`;
+            card.append(image, caption);
+            galleryPhotos.appendChild(card);
+        }
+        offset = (offset + 1) % photos.length;
+    };
+    render();
+    gameState.galleryRotation = setInterval(render, 5000);
 }
 
 // Handle window resize
 function onWindowResize() {
-    camera.aspect = (window.innerWidth * 0.5) / window.innerHeight;
+    camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth * 0.5, window.innerHeight);
+    renderer.setSize(window.innerWidth, window.innerHeight);
     
     // Update hand canvas dimensions
-    handCanvas.width = window.innerWidth * 0.5;
-    handCanvas.height = window.innerHeight;
+    handCanvas.width = handCanvas.clientWidth;
+    handCanvas.height = handCanvas.clientHeight;
 }
 
 // Initialize the game
 async function init() {
     // Setup event listeners
     startButton.addEventListener('click', startGame);
-    restartButton.addEventListener('click', startGame);
+    restartButton.addEventListener('click', showWelcome);
+    document.getElementById('gallery-play-button').addEventListener('click', showWelcome);
+    document.getElementById('clear-gallery-button').addEventListener('click', async () => {
+        if (!confirm('¿Borrar todas las fotos guardadas en este computador?')) return;
+        try { await GalleryStore.clear(); await showGallery(); }
+        catch (error) { console.warn('No se pudo borrar la galería local', error); }
+    });
     window.addEventListener('resize', onWindowResize);
     
     // Set canvas dimensions
-    handCanvas.width = window.innerWidth * 0.5;
-    handCanvas.height = window.innerHeight;
+    handCanvas.width = handCanvas.clientWidth;
+    handCanvas.height = handCanvas.clientHeight;
     
     // Store default game parameters
-    gameState.defaultSpawnInterval = 1500;  // Default spawn interval
-    gameState.defaultLives = 5;  // Default lives
-    
-
-    // Further reduce spawn range for very small screens
-    if (isMobileDevice() && window.innerWidth < 500) {
-        gameState.mobileSpawnRange = 11; // Even smaller range for tiny screens
-    }
+    gameState.defaultSpawnInterval = MotionPlayConfig.spawnIntervalMs;
     
     // Setup hand tracking
     await setupHandTracking();
