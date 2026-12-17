@@ -78,6 +78,74 @@ const visitorSanta = document.querySelector('.visitor-santa');
 const visitorMessage = document.getElementById('visitor-message');
 let nextVisitorKind = Math.random() < .5 ? 'elf' : 'santa';
 const lastVisitorLine = { santa: -1, elf: -1 };
+const backdropScenes = [
+    'workshop-scene.jpg',
+    'scene-reindeer-stable.jpg',
+    'scene-fireplace.jpg',
+    'scene-toy-shop.jpg',
+    'scene-sleigh-hangar.jpg',
+    'scene-christmas-greenhouse.jpg'
+];
+const backdropLayers = [...document.querySelectorAll('#background .backdrop-layer')];
+const backdropLoads = new Map();
+let backdropIndex = 0;
+let backdropVisibleLayer = 0;
+let backdropTimer = null;
+let backdropGeneration = 0;
+
+function preloadBackdrop(index) {
+    if (index >= backdropScenes.length) return Promise.resolve(false);
+    if (!backdropLoads.has(index)) {
+        backdropLoads.set(index, new Promise(resolve => {
+            const image = new Image();
+            image.onload = () => resolve(true);
+            image.onerror = () => resolve(false);
+            image.src = backdropScenes[index];
+        }));
+    }
+    return backdropLoads.get(index);
+}
+
+function stopBackdropRotation() {
+    clearTimeout(backdropTimer);
+    backdropTimer = null;
+    backdropGeneration++;
+}
+
+function startBackdropRotation() {
+    stopBackdropRotation();
+    backdropIndex = 0;
+    backdropVisibleLayer = 0;
+    backdropLayers.forEach((layer, index) => {
+        layer.style.backgroundImage = `url('${backdropScenes[0]}')`;
+        layer.classList.toggle('is-visible', index === 0);
+    });
+    void preloadBackdrop(1);
+    scheduleBackdropChange(backdropGeneration);
+}
+
+function scheduleBackdropChange(generation) {
+    if (backdropIndex + 1 >= backdropScenes.length || !gameState.isGameActive) return;
+    backdropTimer = setTimeout(() => { void changeBackdrop(generation); }, MotionPlayConfig.backdropIntervalSeconds * 1000);
+}
+
+async function changeBackdrop(generation) {
+    const nextIndex = backdropIndex + 1;
+    const loaded = await preloadBackdrop(nextIndex);
+    if (generation !== backdropGeneration || !gameState.isGameActive) return;
+    backdropIndex = nextIndex;
+    if (loaded) {
+        const nextLayer = 1 - backdropVisibleLayer;
+        backdropLayers[nextLayer].style.backgroundImage = `url('${backdropScenes[nextIndex]}')`;
+        backdropLayers[nextLayer].classList.add('is-visible');
+        backdropLayers[backdropVisibleLayer].classList.remove('is-visible');
+        backdropVisibleLayer = nextLayer;
+    } else {
+        console.warn('No se pudo cargar el escenario', backdropScenes[nextIndex]);
+    }
+    void preloadBackdrop(nextIndex + 1);
+    scheduleBackdropChange(generation);
+}
 
 function clearVisitors() {
     clearTimeout(gameState.visitorTimer);
@@ -839,6 +907,7 @@ function beginGame() {
     
     // Start the game
     gameState.isGameActive = true;
+    startBackdropRotation();
     queueVisitor();
     ArcadeAudio.setState('game');
     requestAnimationFrame(gameLoop);
@@ -847,6 +916,7 @@ function beginGame() {
 // End the game
 function endGame() {
     gameState.isGameActive = false;
+    stopBackdropRotation();
     clearVisitors();
     if (!gameState.photoCaptured) captureSpontaneousPhoto();
     document.getElementById('game-container').classList.remove('slow-active', 'speed-active', 'double-active');

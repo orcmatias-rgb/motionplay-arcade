@@ -4,7 +4,9 @@
 body { margin: 0; overflow: hidden; background: #153f55; color: #fff9e8; }
 button { font: inherit; cursor: pointer; }
 #game-container { position: relative; width: 100vw; height: 100vh; overflow: hidden; isolation: isolate; background: #215766; }
-#background { position: absolute; inset: 0; background: url('workshop-scene.jpg') center / cover; animation: room-glow 12s ease-in-out infinite alternate; }
+#background { position: absolute; inset: 0; overflow: hidden; background: #173c48 url('workshop-scene.jpg') center / cover; }
+.backdrop-layer { position: absolute; inset: 0; background: url('workshop-scene.jpg') center / cover; opacity: 0; transition: opacity 2.8s ease-in-out; will-change: opacity; }
+.backdrop-layer.is-visible { opacity: 1; }
 #background::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, #18394a28, transparent 62%), linear-gradient(0deg, #16314635, #193f4d1e 60%, #193c4b30); }
 #ambient-characters { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .visitor { position: absolute; width: clamp(75px, 10vw, 165px); filter: drop-shadow(0 8px 12px #23383791); opacity: 0; }
@@ -93,7 +95,7 @@ button { font: inherit; cursor: pointer; }
 @keyframes twinkle { 0%, 30% { opacity: .15; transform: scale(.65); box-shadow: 0 0 5px #f8d475; } 100% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 18px 10px #f8d475c9; } }
 @keyframes screen-shake { 0%,100% { transform: translate(0); } 15% { transform: translate(-7px, 3px); } 30% { transform: translate(7px, -4px); } 45% { transform: translate(-6px, -2px); } 65% { transform: translate(5px, 4px); } 80% { transform: translate(-2px, 1px); } }
 @media (max-width: 700px) { #brand { top: 10px; left: 10px; font-size: .8rem; } #info-container { top: 10px; right: 10px; padding: 8px; gap: 8px; font-size: .65rem; } #video, #hand-canvas { width: 36vw; right: 12px; bottom: 25px; } #camera-label { display: none; } #hand-status { bottom: 8px; left: 30%; font-size: .55rem; } #start-screen { overflow:auto; } #start-screen p { font-size: .9rem; } #start-screen .photo-notice { font-size: .72rem; } .visitor-elf,.visitor-santa { width:clamp(115px,27vw,175px); } .visitor-speech { max-width:120px; padding:6px; font-size:.65rem; } .elf-speech { left:20%; } .santa-speech { right:20%; } #gallery-photos figure:nth-child(n+3) { display: none; } }
-@media (prefers-reduced-motion: reduce) { #background, #snow, .visitor, .visitor-speech, .tree-lights i, #game-container.impact-shake { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #background, #snow, .visitor, .visitor-speech, .tree-lights i, #game-container.impact-shake { animation: none; } .backdrop-layer { transition: none; } }
 /* Power identity and music controls. Animations use CSS so the camera loop stays light. */
 #sound-button { position:absolute; z-index:10; left:28px; bottom:42px; border:1px solid #f5d88e; border-radius:999px; padding:8px 14px; background:#103e4bdc; color:#ffe7a6; font-size:.7rem; font-weight:900; letter-spacing:.08em; box-shadow:0 5px 18px #082d3b80; }
 #sound-button[aria-pressed="true"] { background:#28634fdd; }

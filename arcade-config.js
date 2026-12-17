@@ -1,6 +1,7 @@
 // Change these values for the event; no build step is required.
 const MotionPlayConfig = Object.freeze({
     durationSeconds: 120,
+    backdropIntervalSeconds: 20,
     coalPenalty: 20,
     donMusgoPenalty: 100,
     spawnIntervalMs: 1250,
