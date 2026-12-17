@@ -19,6 +19,8 @@ const gameState = {
     gallerySavePromise: null,
     galleryTimer: null,
     galleryRotation: null,
+    visitorTimer: null,
+    visitorHideTimer: null,
     slowUntil: 0,
     speedUntil: 0,
     rudolphUntil: 0,
@@ -64,6 +66,37 @@ const galleryScreen = document.getElementById('gallery-screen');
 const galleryPhotos = document.getElementById('gallery-photos');
 const visitorElf = document.querySelector('.visitor-elf');
 const visitorSanta = document.querySelector('.visitor-santa');
+const visitorMessage = document.getElementById('visitor-message');
+let nextVisitorKind = Math.random() < .5 ? 'elf' : 'santa';
+
+function clearVisitors() {
+    clearTimeout(gameState.visitorTimer);
+    clearTimeout(gameState.visitorHideTimer);
+    visitorElf.classList.remove('active');
+    visitorSanta.classList.remove('active');
+    visitorMessage.className = '';
+    visitorMessage.textContent = '';
+}
+
+function queueVisitor(delay = 6000 + Math.random() * 4000) {
+    gameState.visitorTimer = setTimeout(() => {
+        if (!gameState.isGameActive) return;
+        const kind = nextVisitorKind;
+        nextVisitorKind = kind === 'elf' ? 'santa' : 'elf';
+        const message = kind === 'santa' ? '¡Ho, ho, ho!' : '¡Ustedes pueden, niños!';
+        visitorElf.classList.toggle('active', kind === 'elf');
+        visitorSanta.classList.toggle('active', kind === 'santa');
+        visitorMessage.textContent = message;
+        visitorMessage.className = `visible ${kind}`;
+        ArcadeAudio.visitor(kind, message);
+        gameState.visitorHideTimer = setTimeout(() => {
+            visitorElf.classList.remove('active');
+            visitorSanta.classList.remove('active');
+            visitorMessage.className = '';
+            queueVisitor(11000 + Math.random() * 7000);
+        }, 4500);
+    }, delay);
+}
 
 function visibleGameSize() {
     const height = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -699,6 +732,7 @@ function gameLoop(timestamp) {
 // Start the game
 function startGame() {
     if (gameState.isCountingDown || gameState.isGameActive) return;
+    clearVisitors();
     ArcadeAudio.unlock();
     if (audioPreference !== false) {
         ArcadeAudio.setEnabled(true);
@@ -780,6 +814,7 @@ function beginGame() {
     
     // Start the game
     gameState.isGameActive = true;
+    queueVisitor();
     ArcadeAudio.setState('game');
     requestAnimationFrame(gameLoop);
 }
@@ -787,6 +822,7 @@ function beginGame() {
 // End the game
 function endGame() {
     gameState.isGameActive = false;
+    clearVisitors();
     if (!gameState.photoCaptured) capturePhoto();
     document.getElementById('game-container').classList.remove('slow-active', 'speed-active', 'double-active');
     powerTimers.textContent = '';
@@ -820,6 +856,7 @@ function endGame() {
 }
 
 function showWelcome() {
+    clearVisitors();
     ArcadeAudio.setState('menu');
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
@@ -842,28 +879,52 @@ async function showGallery() {
     gameOverScreen.style.display = 'none';
     startScreen.style.display = 'none';
     galleryScreen.hidden = false;
+    const { leaders, others } = GalleryStore.arrange(photos);
+    const leadersSection = document.createElement('section');
+    leadersSection.className = 'gallery-leaders';
+    const leadersTitle = document.createElement('h2');
+    leadersTitle.textContent = 'PODIO NAVIDEÑO';
+    const leaderCards = document.createElement('div');
+    leaderCards.className = 'gallery-card-row';
+    leaders.forEach((photo, index) => leaderCards.appendChild(createGalleryCard(photo, index + 1)));
+    leadersSection.append(leadersTitle, leaderCards);
+    galleryPhotos.replaceChildren(leadersSection);
+    if (!others.length) return;
+    const rotationSection = document.createElement('section');
+    rotationSection.className = 'gallery-others';
+    const rotationTitle = document.createElement('h2');
+    rotationTitle.textContent = 'MÁS HÉROES DE LA FERIA';
+    const rotationCards = document.createElement('div');
+    rotationCards.className = 'gallery-card-row';
+    rotationSection.append(rotationTitle, rotationCards);
+    galleryPhotos.append(rotationSection);
     let offset = 0;
     const render = () => {
-        galleryPhotos.replaceChildren();
-        if (!photos.length) {
-            galleryPhotos.textContent = '¡Sé el primero en aparecer en la galería!';
-            return;
-        }
-        for (let i = 0; i < Math.min(4, photos.length); i++) {
-            const photo = photos[(offset + i) % photos.length];
-            const card = document.createElement('figure');
-            const image = document.createElement('img');
-            const caption = document.createElement('figcaption');
-            image.src = photo.image;
-            image.alt = 'Jugador que salvó la Navidad';
-            caption.textContent = `${photo.score} PUNTOS`;
-            card.append(image, caption);
-            galleryPhotos.appendChild(card);
-        }
-        offset = (offset + 1) % photos.length;
+        const { rotating } = GalleryStore.arrange(photos, offset);
+        rotationCards.replaceChildren(...rotating.map(photo => createGalleryCard(photo)));
+        if (others.length > 3) offset = (offset + 1) % others.length;
     };
     render();
-    gameState.galleryRotation = setInterval(render, 5000);
+    if (others.length > 3) gameState.galleryRotation = setInterval(render, 5000);
+}
+
+function createGalleryCard(photo, place = 0) {
+    const card = document.createElement('figure');
+    card.className = place ? `leader place-${place}` : 'roaming';
+    card.dataset.photoId = String(photo.id);
+    const image = document.createElement('img');
+    image.src = photo.image;
+    image.alt = place ? `Foto del ${place}° lugar` : 'Jugador que salvó la Navidad';
+    const caption = document.createElement('figcaption');
+    caption.textContent = `${photo.score} PUNTOS`;
+    if (place) {
+        const badge = document.createElement('strong');
+        badge.className = 'place-badge';
+        badge.textContent = ['','★ PRIMER LUGAR ★','SEGUNDO LUGAR','TERCER LUGAR'][place];
+        card.append(badge);
+    }
+    card.append(image, caption);
+    return card;
 }
 
 // Handle window resize
@@ -911,18 +972,6 @@ async function init() {
     // Hide loading screen
     loadingScreen.style.display = 'none';
     gameState.galleryTimer = setTimeout(showGallery, MotionPlayConfig.galleryIdleSeconds * 1000);
-    const visitors = [
-        { element: visitorElf, kind: 'elf', message: '¡Ustedes pueden, niños!' },
-        { element: visitorSanta, kind: 'santa', message: '¡Jo, jo, jo!' }
-    ];
-    const wasVisible = [false, false];
-    setInterval(() => {
-        visitors.forEach(({ element, kind, message }, index) => {
-            const visible = parseFloat(getComputedStyle(element).opacity) > .72;
-            if (visible && !wasVisible[index] && gameState.isGameActive) ArcadeAudio.visitor(kind, message);
-            wasVisible[index] = visible;
-        });
-    }, 250);
 }
 
 // Start initialization

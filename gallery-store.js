@@ -2,6 +2,19 @@
 const GalleryStore = (() => {
     const databaseName = 'motionplay-gallery';
     const limit = 40;
+    const scoreOrder = (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0) || b.id - a.id;
+    function arrange(photos, offset = 0, rotatingSlots = 3) {
+        const leaders = [...photos].sort(scoreOrder).slice(0, 3);
+        const leaderIds = new Set(leaders.map(photo => photo.id));
+        const others = photos.filter(photo => !leaderIds.has(photo.id)).sort((a, b) => b.id - a.id);
+        const rotating = Array.from({ length: Math.min(rotatingSlots, others.length) }, (_, index) => others[(offset + index) % others.length]);
+        return { leaders, others, rotating };
+    }
+    function retained(photos, maximum = limit) {
+        const { leaders, others } = arrange(photos);
+        const pinned = leaders.slice(0, maximum);
+        return [...pinned, ...others.slice(0, maximum - pinned.length)];
+    }
     function open() {
         return new Promise((resolve, reject) => {
             if (!window.indexedDB) return reject(new Error('IndexedDB no disponible'));
@@ -32,11 +45,12 @@ const GalleryStore = (() => {
         db.close();
         const photos = await list();
         if (photos.length <= limit) return;
+        const keep = new Set(retained(photos).map(photo => photo.id));
         const cleanupDb = await open();
         await new Promise((resolve, reject) => {
             const tx = cleanupDb.transaction('photos', 'readwrite');
             const store = tx.objectStore('photos');
-            photos.slice(limit).forEach(photo => store.delete(photo.id));
+            photos.filter(photo => !keep.has(photo.id)).forEach(photo => store.delete(photo.id));
             tx.oncomplete = resolve;
             tx.onerror = () => reject(tx.error);
         });
@@ -52,5 +66,6 @@ const GalleryStore = (() => {
         });
         db.close();
     }
-    return { add, list, clear, limit };
+    return { add, list, clear, arrange, retained, limit };
 })();
+if (typeof module !== 'undefined') module.exports = GalleryStore;
