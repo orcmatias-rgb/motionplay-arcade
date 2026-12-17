@@ -80,28 +80,7 @@ function isMobileDevice() {
     return isIOS || isAndroid;
 }
 
-// Fruit and bomb meshes
-const fruitGeometries = [
-    new THREE.SphereGeometry(1.8, 16, 16), // Apple - increased from 1.0 to 1.8
-    new THREE.SphereGeometry(1.6, 16, 16), // Orange - increased from 0.8 to 1.6
-    new THREE.SphereGeometry(2.0, 16, 16), // Watermelon - increased from 1.2 to 2.0
-    new THREE.SphereGeometry(1.5, 16, 16), // Peach - increased from 0.7 to 1.5
-];
-
-const fruitMaterials = [
-    new THREE.MeshLambertMaterial({ color: 0xff0000 }), // Red (Apple)
-    new THREE.MeshLambertMaterial({ color: 0xff7f00 }), // Orange
-    new THREE.MeshLambertMaterial({ color: 0x00cc00 }), // Green (Watermelon)
-    new THREE.MeshLambertMaterial({ color: 0xffccaa }), // Peach
-];
-
-// Add more fruit shapes and colors
-fruitGeometries.push(new THREE.TorusGeometry(1.2, 0.5, 16, 32)); // Donut shape
-fruitMaterials.push(new THREE.MeshLambertMaterial({ color: 0x9900ff })); // Purple
-
-// Add another interesting shape
-fruitGeometries.push(new THREE.ConeGeometry(1.2, 2.2, 16)); // Cone shape for "strawberry"
-fruitMaterials.push(new THREE.MeshLambertMaterial({ color: 0xff6699 })); // Pink
+// Object meshes are built locally in christmas-objects.js.
 
 // MediaPipe Hands setup
 let hands;
@@ -321,8 +300,9 @@ function spawnObject() {
 }
 
 function spawnFruit() {
-    const fruitIndex = Math.floor(Math.random() * fruitGeometries.length);
-    const fruit = new THREE.Mesh(fruitGeometries[fruitIndex], fruitMaterials[fruitIndex]);
+    const choices = ChristmasObjects.types;
+    const objectType = Math.random() < 0.12 ? choices[6] : choices[Math.floor(Math.random() * 6)];
+    const fruit = objectType.make();
     
     // Adjust spawn range based on device type
     let xRange;
@@ -351,7 +331,7 @@ function spawnFruit() {
         mesh: fruit,
         velocity: velocity,
         sliced: false,
-        type: 'fruit'
+        type: objectType
     };
     
     gameState.fruits.push(fruitObject);
@@ -377,7 +357,7 @@ function updateObjects(deltaTime) {
         
         // Check if fruit is out of screen
         if (fruit.mesh.position.y < -10) {
-            if (!fruit.sliced) {
+            if (!fruit.sliced && !fruit.type.negative) {
                 // Missed a fruit
                 gameState.lives--;
                 livesElement.textContent = gameState.lives;
@@ -479,9 +459,15 @@ function sliceFruit(fruit) {
     // Create explosion particles
     createFruitExplosion(fruit);
     
-    // Increase score
-    gameState.score += 1;
+    // Rescue points and visible penalty for a hostile object.
+    gameState.score = Math.max(0, gameState.score + fruit.type.points);
     scoreElement.textContent = gameState.score;
+    const notice = document.getElementById('hit-notice');
+    notice.textContent = `${fruit.type.points > 0 ? '+' : ''}${fruit.type.points} · ${fruit.type.name}`;
+    notice.classList.toggle('danger', !!fruit.type.negative);
+    notice.classList.remove('show');
+    void notice.offsetWidth;
+    notice.classList.add('show');
     
     // Remove the original fruit mesh from the scene
     scene.remove(fruit.mesh);
@@ -489,7 +475,7 @@ function sliceFruit(fruit) {
 
 // Create explosion effect for sliced fruit
 function createFruitExplosion(fruit) {
-    const fruitColor = fruit.mesh.material.color.getHex();
+    const fruitColor = fruit.type.color;
     const numParticles = 12; // Number of particles in explosion
     
     for (let i = 0; i < numParticles; i++) {

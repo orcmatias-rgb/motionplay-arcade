@@ -1,42 +1,22 @@
-# ✋ Fruit Ninja 🥷
+# MotionPlay Arcade · Christmas Rescue
 
-A browser-based Fruit Ninja game using hand-tracking. No additional hardware required - just a webcam.
+Primera versión navideña basada en [Fruit Ninja de CollidingScopes](https://github.com/collidingScopes/fruit-ninja). Conserva su seguimiento de manos con MediaPipe, lanzamiento, colisiones, partículas y sistema de vidas. La interfaz está en español de Chile.
 
-Play here 🎮: [https://collidingscopes.github.io/fruit-ninja/](https://collidingscopes.github.io/fruit-ninja/)
+## Ejecutar
 
-## Features
+Sirve el directorio por HTTP local, por ejemplo `python3 -m http.server 8000`, y abre `http://localhost:8000` en Chrome. Concede acceso a la cámara. Se requiere conexión a internet para cargar Three.js y MediaPipe desde CDN. La cámara necesita un contexto seguro (`localhost` o HTTPS).
 
-- **Hand tracking**: Uses MediaPipe for real-time hand detection
-- **3D fruits**: Built with Three.js for smooth 3D animations
-- **Gesture-based controls**: Slice fruits by moving your hand quickly
-- **Visual feedback**: Colorful blade trails and explosion particles
-- **Scoring system**: Keep track of your high score
-- **Lives system**: Miss a fruit and lose a life (5 lives to start)
-- **Progressive difficulty**: Game gets harder as you progress
+## Contenido de esta etapa
 
-## How to Play
+- Seis objetos positivos tridimensionales hechos con geometría original: regalo, esfera, bastón, estrella, campana y regalo dorado.
+- Carbón travieso como objeto negativo. Al tocarlo, resta 50 puntos, con aviso visible. Si cae, no quita una vida.
+- Puntos iniciales por objeto: 10, 15, 20, 50 o 100. Siguen siendo constantes en `christmas-objects.js`.
+- Fondo original de taller navideño en `workshop.svg` e identidad MotionPlay Arcade.
 
-1. Allow camera access when prompted
-2. Position yourself so your hand is visible in the webcam feed (left side of screen)
-3. Click "Start" to begin
-4. Move your hand quickly to slice fruits that appear on the right side
-5. Avoid missing fruits to maintain your lives
-6. Try to achieve the highest score!
+## Verificación
 
-## Technical Details
+`node --check game.js` y `node --check christmas-objects.js` comprueban sintaxis. No hay suite de pruebas automatizadas en el proyecto original. La prueba física con cámara USB y pantalla externa debe hacerse en el equipo de la feria; el entorno de desarrollo no dispone de esa cámara.
 
-- Uses MediaPipe Hands for hand tracking
-- Three.js for 3D rendering
-- Vanilla JavaScript with no framework dependencies
-- Optimized for both desktop and mobile devices
-- Cross-platform compatibility with modern browsers
+## Licencias y atribución
 
-## Feedback
-
-Send feedback via:
-- Twitter: [@measure_plan](https://x.com/measure_plan)
-- Instagram: [@stereo.drift](https://instagram.com/stereo.drift)
-
-## License
-
-MIT License - Feel free to use and modify as you wish!
+El README del proyecto original declara “MIT License”, pero el repositorio no incluye archivo `LICENSE` con el texto y titular formales. Antes de usarlo comercialmente, se debe obtener o confirmar ese aviso de licencia y conservarlo. Esta versión conserva la atribución a CollidingScopes en la interfaz. El SVG y los modelos procedurales añadidos son originales; no se incorporaron imágenes, música ni modelos externos. Las bibliotecas Three.js y MediaPipe se cargan de CDN y sus condiciones deben revisarse antes de distribuir una versión comercial.
