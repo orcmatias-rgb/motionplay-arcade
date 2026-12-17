@@ -68,6 +68,7 @@ const visitorElf = document.querySelector('.visitor-elf');
 const visitorSanta = document.querySelector('.visitor-santa');
 const visitorMessage = document.getElementById('visitor-message');
 let nextVisitorKind = Math.random() < .5 ? 'elf' : 'santa';
+const lastVisitorLine = { santa: -1, elf: -1 };
 
 function clearVisitors() {
     clearTimeout(gameState.visitorTimer);
@@ -83,12 +84,13 @@ function queueVisitor(delay = 6000 + Math.random() * 4000) {
         if (!gameState.isGameActive) return;
         const kind = nextVisitorKind;
         nextVisitorKind = kind === 'elf' ? 'santa' : 'elf';
-        const message = kind === 'santa' ? '¡Ho, ho, ho!' : '¡Ustedes pueden, niños!';
+        const line = VisitorDialogue.pick(kind, lastVisitorLine[kind]);
+        lastVisitorLine[kind] = line.index;
         visitorElf.classList.toggle('active', kind === 'elf');
         visitorSanta.classList.toggle('active', kind === 'santa');
-        visitorMessage.textContent = message;
+        visitorMessage.textContent = line.display;
         visitorMessage.className = `visible ${kind}`;
-        ArcadeAudio.visitor(kind, message);
+        ArcadeAudio.visitor(kind, line.spoken);
         gameState.visitorHideTimer = setTimeout(() => {
             visitorElf.classList.remove('active');
             visitorSanta.classList.remove('active');

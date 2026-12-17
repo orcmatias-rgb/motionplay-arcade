@@ -101,19 +101,29 @@ const ArcadeAudio = (() => {
     }
     function visitor(kind, message) {
         if (!context || context.state !== 'running') return;
-        if (kind === 'santa') {
-            [330, 294, 262].forEach((note, i) => voice(note, .2, 'triangle', .09, i * .16, note * .82));
-        } else {
-            [740, 880, 1047].forEach((note, i) => voice(note, .13, 'sine', .07, i * .09));
-        }
+        // A quiet bell introduces the visitor; the character's voice carries the line.
+        voice(kind === 'santa' ? 988 : 1175, .17, 'sine', .035);
         if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || window.speechSynthesis.speaking) return;
-        const spoken = new SpeechSynthesisUtterance(kind === 'santa' ? '¡Jo, jo, jo!' : message);
-        spoken.lang = 'es-CL';
-        spoken.rate = kind === 'santa' ? .82 : 1.08;
-        spoken.pitch = kind === 'santa' ? .68 : 1.26;
-        spoken.volume = .9;
-        const spanish = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('es'));
-        if (spanish) spoken.voice = spanish;
+        const spoken = new SpeechSynthesisUtterance(message);
+        const spanish = window.speechSynthesis.getVoices().filter(voice => voice.lang.toLowerCase().startsWith('es'));
+        const preferred = kind === 'santa'
+            ? [/^Eddy.*México/i, /^Grandpa.*México/i, /^Eddy/i, /Paulina/i]
+            : [/^Flo.*México/i, /^Reed.*México/i, /^Flo/i, /Paulina/i];
+        const selected = preferred.map(pattern => spanish.find(voice => pattern.test(voice.name))).find(Boolean)
+            || spanish.find(voice => voice.lang.toLowerCase() === 'es-mx') || spanish[0];
+        if (selected) spoken.voice = selected;
+        spoken.lang = selected?.lang || 'es-MX';
+        spoken.rate = kind === 'santa' ? .98 : 1.04;
+        spoken.pitch = kind === 'santa' ? .94 : 1.07;
+        spoken.volume = .96;
+        const restoreMusic = () => {
+            if (musicGain) musicGain.gain.setTargetAtTime(enabled ? .25 : .001, context.currentTime, .25);
+        };
+        spoken.onstart = () => {
+            if (musicGain) musicGain.gain.setTargetAtTime(.075, context.currentTime, .12);
+        };
+        spoken.onend = restoreMusic;
+        spoken.onerror = restoreMusic;
         window.speechSynthesis.speak(spoken);
     }
     return { unlock, setEnabled, setState, rescue, danger, countdown, go, power: activate, combo, finish, visitor };

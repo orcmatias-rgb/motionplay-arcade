@@ -124,9 +124,9 @@ button { font: inherit; cursor: pointer; }
   #restart-button { margin-top:12px; padding:12px 32px; }
 }
 /* One visitor at a time; the message stays in the center of the playfield. */
-#visitor-message { position:absolute; z-index:6; top:34%; left:50%; width:min(76vw,760px); padding:17px 34px; border:3px solid #ffe8a7; border-radius:24px; background:linear-gradient(125deg,#145044ed,#0d384bed); box-shadow:0 12px 35px #072634bb,0 0 28px #ffd56f83,inset 0 0 0 3px #fff7d83b; color:#fff6d2; font-size:clamp(1.6rem,3.4vw,3.3rem); font-weight:900; line-height:1.15; letter-spacing:.06em; text-align:center; text-shadow:0 3px 0 #205657,0 5px 18px #06272f; opacity:0; transform:translate(-50%,-40%) scale(.88); transition:opacity .3s,transform .4s; pointer-events:none; }
+#visitor-message { position:absolute; z-index:6; top:34%; left:50%; width:min(76vw,760px); padding:10px 28px; border:0; background:transparent; box-shadow:none; color:#fff6d2; font-size:clamp(1.45rem,3vw,2.8rem); font-weight:900; line-height:1.15; letter-spacing:.035em; text-align:center; -webkit-text-stroke:.7px #793744; text-shadow:0 2px 0 #963e44,0 4px 3px #123e44,0 6px 14px #072634,0 0 20px #f9d777; opacity:0; transform:translate(-50%,-40%) scale(.88); transition:opacity .3s,transform .4s; pointer-events:none; }
 #visitor-message.visible { opacity:1; transform:translate(-50%,-50%) scale(1); }
-#visitor-message.santa { background:linear-gradient(125deg,#9f3149ef,#4a2438ef); box-shadow:0 12px 35px #072634bb,0 0 35px #f4be67a6,inset 0 0 0 3px #fff7d83b; }
+#visitor-message.santa { color:#fff1bd; -webkit-text-stroke:.7px #9f3149; text-shadow:0 2px 0 #a63848,0 4px 3px #542734,0 6px 14px #072634,0 0 20px #f4be67; }
 #visitor-message::before,#visitor-message::after { content:'✦'; position:absolute; top:50%; transform:translateY(-50%); color:#ffe18b; font-size:.7em; text-shadow:0 0 12px #ffe391; }
 #visitor-message::before { left:11px; } #visitor-message::after { right:11px; }
 /* Fixed podium and a separate rotating row. */
