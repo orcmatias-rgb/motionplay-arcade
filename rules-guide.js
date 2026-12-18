@@ -89,7 +89,7 @@ const RulesGuide = (() => {
         ChristmasObjects.types.forEach((type, index) => {
             const { card, image } = createCard(type, index);
             containers[type.negative ? 'negative' : type.power ? 'power' : 'positive'].append(card);
-            if (!type.negative) models.push({ type, image });
+            if (!enemyImages[index]) models.push({ type, image });
         });
         renderPreviews(models);
     }

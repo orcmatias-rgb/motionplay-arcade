@@ -64,8 +64,12 @@ El cursor visual usa `santa-glove-open.png`, un recorte original basado en el Sa
 
 El cursor ahora usa `santa-glove-open.png`, una mano abierta basada en el Santa del juego. Su dedo índice coincide con la coordenada de corte; la estela multicolor navideña usa CSS y se limita a 18 segmentos para evitar acumulación de elementos. La cámara de seguimiento dibuja las conexiones de la mano y solo resalta el dedo índice, reduciendo trabajo de canvas y aclarando el indicador. Los movimientos lentos acumulan hasta 250 ms de recorrido para alcanzar el mínimo de corte sin aumentar la tolerancia visual; al perder la mano se descarta ese recorrido. Los textos del temporizador y poderes solo se actualizan cuando cambian. La foto final muestra una guía tenue para centrar rostro y hombros, sin añadir reconocimiento facial ni otra carga de MediaPipe.
 
-## Nuevos poderes y fotos (revisión local)
+## Nuevos poderes y fotos
 
 Tiempo lento dura 3 segundos y recupera la velocidad de los objetos durante los siguientes 600 ms. Su ritmo de lanzamientos baja en la misma proporción para evitar que se acumulen objetos y aparezca un tirón al terminar; la música vuelve gradualmente a su tempo normal. La nueva Estrella guardiana elimina de inmediato carbón y Don Musgo visibles, **sin modificar el puntaje**. La nueva trampa Eclipse de Musgo hace que durante 2 segundos solo se lancen esos dos enemigos; tocar la trampa tampoco descuenta puntos directamente. Los seis poderes y trampas tienen fichas 3D propias y señales sonoras diferenciadas. Las duraciones se configuran en `arcade-config.js`.
 
-La foto sorpresa confirmada muestra un aviso breve junto al sonido del obturador. La foto posada comienza con una cuenta regresiva de **5, 4, 3, 2, 1**; la cuenta inicial de la partida sigue en tres segundos. Las dos fotos continúan en la galería, descarga local y QR. Este cambio no altera la versión publicada hasta que se revise.
+La foto sorpresa confirmada muestra un aviso breve junto al sonido del obturador. La foto posada comienza con una cuenta regresiva de **5, 4, 3, 2, 1**; la cuenta inicial de la partida sigue en tres segundos. Las dos fotos continúan en la galería, descarga local y QR.
+
+## Panel de reglas
+
+Las fichas se presentan en tres franjas completas y separadas por color: seis premios, cinco poderes y tres trampas o penalizaciones. Cada tarjeta conserva la miniatura del modelo del juego, su nombre y su efecto o puntaje; carbón y Don Musgo usan sus retratos. El Eclipse de Musgo muestra ahora su modelo 3D en la guía. En pantallas anchas se ve toda la guía de una vez y en pantallas angostas se reorganiza en menos columnas con desplazamiento vertical.
