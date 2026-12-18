@@ -13,6 +13,7 @@ const gameState = {
     prevFingerTip: null,
     handSample: 0,
     checkedHandSample: 0,
+    swipeAnchor: null,
     startTime: 0,
     captureTime: 0,
     photoCaptured: false,
@@ -346,7 +347,7 @@ function onHandResults(results) {
         
         // Create blade trail effect when significant movement is detected
         // This should run every frame for smooth gameplay
-        const moveThreshold = 0.02;
+        const moveThreshold = 0.008;
         const distance = gameState.prevFingerTip && Math.sqrt(
             Math.pow(gameState.fingerTip.x - gameState.prevFingerTip.x, 2) +
             Math.pow(gameState.fingerTip.y - gameState.prevFingerTip.y, 2)
@@ -365,6 +366,7 @@ function onHandResults(results) {
         gameState.prevFingerTip = null;
         gameState.handSample = 0;
         gameState.checkedHandSample = 0;
+        gameState.swipeAnchor = null;
         handStatusElement.textContent = tracked.state === 'waiting' ? 'ESPERANDO TU MANO' : 'BUSCANDO MANO';
         handStatusElement.classList.remove('detected');
         handPointerElement.style.display = 'none';
@@ -375,73 +377,26 @@ function onHandResults(results) {
 }
 
 // Draw hand landmarks
+const handConnections = [
+    [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+    [0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],
+    [0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]
+];
 function drawHandLandmarks(landmarks) {
     const canvasWidth = handCanvas.width;
     const canvasHeight = handCanvas.height;
-    
-    // Mirror the x coordinates to match the mirrored video
-    const mirroredLandmarks = landmarks.map(landmark => {
-        return {
-            x: 1 - landmark.x,  // Mirror x coordinate
-            y: landmark.y,
-            z: landmark.z
-        };
-    });
-    
-    // Draw connections
-    const connections = [
-        // Thumb
-        [0, 1], [1, 2], [2, 3], [3, 4],
-        // Index finger
-        [0, 5], [5, 6], [6, 7], [7, 8],
-        // Middle finger
-        [0, 9], [9, 10], [10, 11], [11, 12],
-        // Ring finger
-        [0, 13], [13, 14], [14, 15], [15, 16],
-        // Pinky
-        [0, 17], [17, 18], [18, 19], [19, 20],
-        // Palm
-        [0, 5], [5, 9], [9, 13], [13, 17]
-    ];
-    
-    // Draw connections
     handCtx.lineWidth = 3;
-    handCtx.strokeStyle = 'rgba(0, 255, 0, 0.8)';
+    handCtx.strokeStyle = 'rgba(255, 221, 139, 0.9)';
     handCtx.beginPath();
-    
-    for (const [i, j] of connections) {
-        const start = mirroredLandmarks[i];
-        const end = mirroredLandmarks[j];
-        
-        handCtx.moveTo(start.x * canvasWidth, start.y * canvasHeight);
-        handCtx.lineTo(end.x * canvasWidth, end.y * canvasHeight);
+    for (const [i, j] of handConnections) {
+        handCtx.moveTo((1 - landmarks[i].x) * canvasWidth, landmarks[i].y * canvasHeight);
+        handCtx.lineTo((1 - landmarks[j].x) * canvasWidth, landmarks[j].y * canvasHeight);
     }
-    
     handCtx.stroke();
-    
-    // Draw landmarks
-    handCtx.fillStyle = 'rgba(255, 0, 0, 0.8)';
-    
-    for (let i = 0; i < mirroredLandmarks.length; i++) {
-        const x = mirroredLandmarks[i].x * canvasWidth;
-        const y = mirroredLandmarks[i].y * canvasHeight;
-        
-        handCtx.beginPath();
-        handCtx.arc(x, y, 5, 0, 2 * Math.PI);
-        handCtx.fill();
-        
-        // Add number labels to each landmark
-        // handCtx.fillStyle = 'white';
-        // handCtx.font = '10px Arial';
-        // handCtx.fillText(i.toString(), x + 7, y + 3);
-        // handCtx.fillStyle = 'rgba(255, 0, 0, 0.8)';
-    }
-    
-    // Highlight index fingertip (landmark 8) in different color
-    const indexTip = mirroredLandmarks[8];
-    handCtx.fillStyle = 'rgba(0, 0, 255, 0.8)';
+    const indexTip = landmarks[8];
+    handCtx.fillStyle = 'rgba(255, 236, 173, 0.95)';
     handCtx.beginPath();
-    handCtx.arc(indexTip.x * canvasWidth, indexTip.y * canvasHeight, 8, 0, 2 * Math.PI);
+    handCtx.arc((1 - indexTip.x) * canvasWidth, indexTip.y * canvasHeight, 6, 0, 2 * Math.PI);
     handCtx.fill();
 }
 
@@ -463,6 +418,7 @@ function createBladeTrail(x1, y1, x2, y2) {
         element: trail,
         timestamp: Date.now()
     });
+    if (gameState.bladeTrails.length > 18) gameState.bladeTrails.shift().element.remove();
 }
 
 // Update and remove blade trails
@@ -582,13 +538,19 @@ function updateParticles(deltaTime) {
 
 // Check collisions between hand and objects
 function checkCollisions() {
-    if (!gameState.handLandmarks || !gameState.prevFingerTip || gameState.checkedHandSample === gameState.handSample) return;
+    if (!gameState.handLandmarks || gameState.checkedHandSample === gameState.handSample) return;
     gameState.checkedHandSample = gameState.handSample;
+    const now = performance.now();
+    if (!gameState.swipeAnchor || now - gameState.swipeAnchor.at > 250) {
+        gameState.swipeAnchor = { ...gameState.fingerTip, at: now };
+        return;
+    }
     const width = gameContainer.clientWidth, height = gameContainer.clientHeight;
-    const start = { x: gameState.prevFingerTip.x * width, y: gameState.prevFingerTip.y * height };
+    const start = { x: gameState.swipeAnchor.x * width, y: gameState.swipeAnchor.y * height };
     const end = { x: gameState.fingerTip.x * width, y: gameState.fingerTip.y * height };
-    const speed = performance.now() < gameState.speedUntil;
+    const speed = now < gameState.speedUntil;
     if (Math.hypot(end.x - start.x, end.y - start.y) < MotionPlayConfig.minimumSwipeDistancePixels * (speed ? .5 : 1)) return;
+    gameState.swipeAnchor = { ...gameState.fingerTip, at: now };
     const view = visibleGameSize();
     gameState.fruits.forEach(fruit => {
         if (fruit.sliced) return;
@@ -697,9 +659,11 @@ function updatePowerBanner(now) {
         gameState.powerMessageUntil = now + 1000;
     }
     gameState.hadTimedPower = powers.length > 0;
-    powerTimers.textContent = powers.join('   ·   ');
+    const timerText = powers.join('   ·   ');
+    if (powerTimers.textContent !== timerText) powerTimers.textContent = timerText;
     powerTimers.classList.toggle('visible', powers.length > 0);
-    powerBanner.textContent = now < gameState.powerMessageUntil ? gameState.powerMessage : '';
+    const bannerText = now < gameState.powerMessageUntil ? gameState.powerMessage : '';
+    if (powerBanner.textContent !== bannerText) powerBanner.textContent = bannerText;
     powerBanner.classList.toggle('visible', !!powerBanner.textContent);
     ArcadeAudio.setState('game', slow ? 'slow' : speed ? 'speed' : '', ArcadeLogic.secondsRemaining(gameState.startTime, now, MotionPlayConfig.durationSeconds * 1000), gameState.frenzyPhase === 'mid' || gameState.frenzyPhase === 'final');
 }
@@ -837,7 +801,8 @@ function gameLoop(timestamp) {
     
     if (gameState.isGameActive) {
         const remaining = ArcadeLogic.secondsRemaining(gameState.startTime, timestamp, MotionPlayConfig.durationSeconds * 1000);
-        timerElement.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+        const clockText = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+        if (timerElement.textContent !== clockText) timerElement.textContent = clockText;
         if (remaining === 0) {
             endGame();
             return;
@@ -946,6 +911,7 @@ function beginGame() {
     gameState.lastSpawnTime = gameState.startTime;
     gameState.spawnInterval = gameState.defaultSpawnInterval;  // Use default value
     gameState.lastFrameTime = 0;
+    gameState.swipeAnchor = null;
     gameState.frameCount = 0;  // Reset frame counter
     gameState.slowUntil = 0;
     gameState.speedUntil = 0;

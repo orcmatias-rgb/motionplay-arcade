@@ -389,8 +389,17 @@ button { font: inherit; cursor: pointer; }
 #gallery-all-grid .gallery-photo-tile img { display:block; width:100%; height:100%; object-fit:contain; border:0; }
 #gallery-all-grid .gallery-next-shot { margin-top:5px; padding:5px 10px; border:1px solid #f7d88d; border-radius:99px; background:#124b55; color:#fff1c7; font-weight:900; cursor:pointer; }
 /* Santa's leather glove is the precise slash pointer; sparkles reuse each trail node. */
-#hand-pointer { width:78px; height:72px; transform:translate(-7%,-7%); background:url('santa-glove-pointer.png') center/contain no-repeat; filter:drop-shadow(0 2px 3px #102b36bb) drop-shadow(0 0 7px #ffe6a688); }
+#hand-pointer { background-position:center; background-size:contain; background-repeat:no-repeat; }
 .blade-trail { z-index:5; height:4px; border-radius:99px; background:linear-gradient(90deg,#a7f8ff00 0%,#bffaffaa 20%,#fff4c9 52%,#ffd56aaa 80%,#ffd56a00 100%) !important; box-shadow:0 0 8px #fff2ba,0 0 15px #a9f4ff88; }
 .blade-trail::before,.blade-trail::after { content:'✦'; position:absolute; top:-9px; color:#fff7d7; font-size:16px; line-height:1; text-shadow:0 0 7px #ffe7a2,0 0 12px #a8f5ff; }
 .blade-trail::before { left:18%; font-size:11px; top:-5px; }
 .blade-trail::after { right:12%; }
+/* Open Santa glove: fingertip of the index finger stays at the MediaPipe hit point. */
+#hand-pointer { width:84px; height:78px; transform:translate(-49%,-5%); background-image:url('santa-glove-open.png'); filter:drop-shadow(0 2px 3px #102b36bb) drop-shadow(0 0 7px #ffe4a28c); }
+.blade-trail { background:linear-gradient(90deg,#61d9f000,#68deedbd 17%,#fff8d4 37%,#e85166c9 59%,#76d598c9 77%,#ffe28a00 100%) !important; box-shadow:0 0 7px #fff4c4,0 0 14px #a1eddb8a; }
+.blade-trail::before { content:'❄'; color:#a6f5f1; text-shadow:0 0 7px #d7ffff; }
+.blade-trail::after { color:#ffe695; text-shadow:0 0 8px #fff0b5; }
+#photo-framing-guide { display:none; }
+#game-container.photo-phase #photo-framing-guide { display:block; position:absolute; z-index:10; left:50%; top:51%; width:min(76vw,920px,96vh); aspect-ratio:16/9; transform:translate(-50%,-50%); pointer-events:none; border:1px solid #fff4c877; border-radius:18px; }
+#photo-framing-guide::before { content:''; position:absolute; left:38%; top:9%; width:24%; height:46%; border:2px dashed #fff7d0cc; border-radius:50%; box-shadow:0 0 12px #ffe5a688; }
+#photo-framing-guide::after { content:''; position:absolute; left:23%; bottom:7%; width:54%; height:28%; border:2px dashed #fff7d0bb; border-bottom:0; border-radius:50% 50% 0 0; }
