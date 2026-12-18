@@ -23,6 +23,9 @@ const gameState = {
     gallerySavePromise: null,
     galleryTimer: null,
     galleryRotation: null,
+    galleryPhotoRotation: null,
+    galleryGeneration: 0,
+    galleryShotPhase: 0,
     visitorTimer: null,
     visitorHideTimer: null,
     slowUntil: 0,
@@ -860,6 +863,7 @@ function gameLoop(timestamp) {
 // Start the game
 function startGame() {
     if (gameState.isCountingDown || gameState.isGameActive) return;
+    gameState.galleryGeneration++;
     clearVisitors();
     ArcadeAudio.unlock();
     if (audioPreference !== false) {
@@ -870,6 +874,7 @@ function startGame() {
     galleryScreen.hidden = true;
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
+    clearInterval(gameState.galleryPhotoRotation);
     clearInterval(gameState.photoCountdownTimer);
     photoStage.hidden = true;
     document.getElementById('game-container').classList.remove('photo-phase');
@@ -1017,7 +1022,7 @@ function setResultPhoto(image, element, frame, download) {
     }
 }
 
-function showResult() {
+async function showResult() {
     let previousRecord = 0;
     try { previousRecord = Number(localStorage.getItem('motionplay-record') || 0); }
     catch (error) { console.warn('Récord local no disponible', error); }
@@ -1035,9 +1040,15 @@ function showResult() {
     
     // Update final score
     finalScoreElement.textContent = gameState.score;
+    const [spontaneous, posed] = await Promise.all([
+        PhotoSouvenir.decorate(gameState.spontaneousPhoto),
+        PhotoSouvenir.decorate(gameState.posedPhoto)
+    ]);
+    gameState.spontaneousPhoto = spontaneous;
+    gameState.posedPhoto = posed;
     setResultPhoto(gameState.spontaneousPhoto, finalPhotoElement, finalPhotoFrame, document.getElementById('download-final-photo'));
     setResultPhoto(gameState.posedPhoto, posedPhotoElement, posedPhotoFrame, document.getElementById('download-posed-photo'));
-    gameState.gallerySavePromise = GalleryStore.add({ spontaneous: gameState.spontaneousPhoto, posed: gameState.posedPhoto }, gameState.score, level ? awardNames[level] : '')
+    gameState.gallerySavePromise = GalleryStore.add({ spontaneous, posed }, gameState.score, level ? awardNames[level] : '', true)
         .catch(error => console.warn('Galería local no disponible', error));
     
     // Show game over screen
@@ -1046,6 +1057,7 @@ function showResult() {
 }
 
 function showWelcome() {
+    gameState.galleryGeneration++;
     clearVisitors();
     clearInterval(gameState.photoCountdownTimer);
     gameState.isPhotoPhase = false;
@@ -1058,6 +1070,7 @@ function showWelcome() {
     ArcadeAudio.setState('menu');
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
+    clearInterval(gameState.galleryPhotoRotation);
     galleryScreen.hidden = true;
     gameOverScreen.style.display = 'none';
     finalPhotoElement.removeAttribute('src');
@@ -1069,16 +1082,19 @@ function showWelcome() {
 }
 
 async function showGallery() {
+    const generation = ++gameState.galleryGeneration;
     ArcadeAudio.setState('menu');
     clearInterval(gameState.galleryRotation);
+    clearInterval(gameState.galleryPhotoRotation);
     await gameState.gallerySavePromise;
     let photos = [];
     try { photos = await GalleryStore.list(); }
     catch (error) { console.warn('Galería local no disponible', error); }
-    if (!photos.length || gameState.isGameActive || gameState.isCountingDown || gameState.isPhotoPhase) return;
+    if (generation !== gameState.galleryGeneration || !photos.length || gameState.isGameActive || gameState.isCountingDown || gameState.isPhotoPhase) return;
     gameOverScreen.style.display = 'none';
     startScreen.style.display = 'none';
     galleryScreen.hidden = false;
+    gameState.galleryShotPhase = 0;
     const { leaders, others } = GalleryStore.arrange(photos);
     const leadersSection = document.createElement('section');
     leadersSection.className = 'gallery-leaders';
@@ -1086,9 +1102,15 @@ async function showGallery() {
     leadersTitle.textContent = 'PODIO NAVIDEÑO';
     const leaderCards = document.createElement('div');
     leaderCards.className = 'gallery-card-row';
-    leaders.forEach((photo, index) => leaderCards.appendChild(createGalleryCard(photo, index + 1)));
+    const pinnedCards = await Promise.all(leaders.map((photo, index) => createGalleryCard(photo, index + 1)));
+    if (generation !== gameState.galleryGeneration) return;
+    leaderCards.append(...pinnedCards);
     leadersSection.append(leadersTitle, leaderCards);
     galleryPhotos.replaceChildren(leadersSection);
+    gameState.galleryPhotoRotation = setInterval(() => {
+        gameState.galleryShotPhase++;
+        galleryPhotos.querySelectorAll('.gallery-card-row figure').forEach(card => switchGalleryShot(card));
+    }, 10000);
     if (!others.length) return;
     const rotationSection = document.createElement('section');
     rotationSection.className = 'gallery-others';
@@ -1099,16 +1121,33 @@ async function showGallery() {
     rotationSection.append(rotationTitle, rotationCards);
     galleryPhotos.append(rotationSection);
     let offset = 0;
-    const render = () => {
+    let renderVersion = 0;
+    const render = async () => {
+        const version = ++renderVersion;
         const { rotating } = GalleryStore.arrange(photos, offset);
-        rotationCards.replaceChildren(...rotating.map(photo => createGalleryCard(photo)));
+        const cards = await Promise.all(rotating.map(photo => createGalleryCard(photo)));
+        if (version !== renderVersion || generation !== gameState.galleryGeneration || galleryScreen.hidden) return;
+        rotationCards.replaceChildren(...cards);
         if (others.length > 3) offset = (offset + 1) % others.length;
     };
-    render();
-    if (others.length > 3) gameState.galleryRotation = setInterval(render, 5000);
+    await render();
+    if (generation === gameState.galleryGeneration && others.length > 3) gameState.galleryRotation = setInterval(() => { void render(); }, 5000);
 }
 
-function createGalleryCard(photo, place = 0) {
+function switchGalleryShot(card) {
+    const tiles = [...card.querySelectorAll('.gallery-photo-tile')];
+    if (tiles.length < 2) return;
+    const next = (Number(card.dataset.shotIndex || 0) + 1) % tiles.length;
+    card.dataset.shotIndex = String(next);
+    tiles.forEach((tile, index) => {
+        const active = index === next;
+        tile.classList.toggle('is-active', active);
+        tile.setAttribute('aria-hidden', String(!active));
+        tile.inert = !active;
+    });
+}
+
+async function createGalleryCard(photo, place = 0) {
     const card = document.createElement('figure');
     card.className = place ? `leader place-${place}` : 'roaming';
     card.dataset.photoId = String(photo.id);
@@ -1116,9 +1155,15 @@ function createGalleryCard(photo, place = 0) {
     card.dataset.award = photo.award || '';
     const pair = document.createElement('div');
     pair.className = 'gallery-photo-pair';
-    for (const shot of GalleryStore.photosFor(photo)) {
+    const shots = await Promise.all(GalleryStore.photosFor(photo).map(async shot => ({
+        ...shot, image: shot.framed ? shot.image : await PhotoSouvenir.decorate(shot.image)
+    })));
+    const initialShot = shots.length > 1 ? gameState.galleryShotPhase % shots.length : 0;
+    for (const [index, shot] of shots.entries()) {
         const tile = document.createElement('div');
-        tile.className = 'gallery-photo-tile';
+        tile.className = `gallery-photo-tile${index === initialShot ? ' is-active' : ''}`;
+        tile.setAttribute('aria-hidden', String(index !== initialShot));
+        tile.inert = index !== initialShot;
         const image = document.createElement('img');
         image.src = shot.image;
         image.alt = `${shot.label} · ${photo.score} puntos`;
@@ -1140,6 +1185,16 @@ function createGalleryCard(photo, place = 0) {
         tile.append(image, label, download, share);
         pair.append(tile);
     }
+    card.dataset.shotIndex = String(initialShot);
+    if (shots.length > 1) {
+        const next = document.createElement('button');
+        next.className = 'gallery-next-shot';
+        next.type = 'button';
+        next.textContent = '↻ CAMBIAR FOTO';
+        next.setAttribute('aria-label', 'Mostrar la otra foto de esta partida');
+        next.addEventListener('click', () => switchGalleryShot(card));
+        card.append(pair, next);
+    } else card.append(pair);
     const caption = document.createElement('figcaption');
     caption.textContent = `${photo.score} PUNTOS`;
     if (place) {
@@ -1148,7 +1203,7 @@ function createGalleryCard(photo, place = 0) {
         badge.textContent = ['','★ PRIMER LUGAR ★','SEGUNDO LUGAR','TERCER LUGAR'][place];
         card.append(badge);
     }
-    card.append(pair, caption);
+    card.append(caption);
     return card;
 }
 
