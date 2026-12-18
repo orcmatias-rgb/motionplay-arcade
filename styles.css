@@ -99,6 +99,15 @@ button { font: inherit; cursor: pointer; }
 /* Power identity and music controls. Animations use CSS so the camera loop stays light. */
 #sound-button { position:absolute; z-index:10; left:28px; bottom:42px; border:1px solid #f5d88e; border-radius:999px; padding:8px 14px; background:#103e4bdc; color:#ffe7a6; font-size:.7rem; font-weight:900; letter-spacing:.08em; box-shadow:0 5px 18px #082d3b80; }
 #sound-button[aria-pressed="true"] { background:#28634fdd; }
+#fullscreen-button { position:absolute; z-index:9; left:28px; bottom:88px; width:34px; height:34px; border:1px solid #f5d88e96; border-radius:10px; background:#103e4bb0; color:#fff0c8; font-size:1.35rem; line-height:1; opacity:.72; box-shadow:0 3px 12px #082d3b55; }
+#fullscreen-button:hover,#fullscreen-button:focus-visible { opacity:1; background:#1c646b; outline:2px solid #fff0c8; }
+#frenzy-banner { position:absolute; z-index:7; top:22%; left:50%; max-width:80vw; padding:8px 18px; color:#fff4bb; font-size:clamp(1.3rem,3.3vw,3rem); font-weight:900; letter-spacing:.06em; line-height:1.15; text-align:center; text-shadow:0 3px 0 #b4444f,0 6px 12px #092b38,0 0 20px #ffe59e; opacity:0; transform:translate(-50%,-15%) scale(.92); transition:opacity .3s,transform .3s; pointer-events:none; }
+#frenzy-banner.visible { opacity:1; transform:translate(-50%,0) scale(1); }
+#frenzy-banner.warning { color:#fff9df; }
+#game-container.frenzy-active #info-container { border-color:#fff5b9; box-shadow:0 0 25px #ffd470ba,0 8px 25px #092b3288; }
+#game-container.frenzy-active #frenzy-banner { animation:frenzy-pulse 1s ease-in-out infinite alternate; }
+#game-container.frenzy-warning #visitor-message { opacity:0; }
+@keyframes frenzy-pulse { to { filter:brightness(1.25); text-shadow:0 3px 0 #b4444f,0 6px 12px #092b38,0 0 35px #fff2ba; } }
 #power-timers { position:absolute; z-index:6; top:24%; left:50%; transform:translateX(-50%); padding:10px 18px; border:1px solid #fff1c5; border-radius:16px; background:#0c3950df; color:#fff7dd; font-size:clamp(.8rem, 1.6vw, 1.2rem); font-weight:900; letter-spacing:.1em; text-align:center; opacity:0; transition:opacity .3s; white-space:nowrap; pointer-events:none; }
 #power-timers.visible { opacity:1; }
 #power-visual { position:absolute; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity .45s; }
@@ -120,6 +129,8 @@ button { font: inherit; cursor: pointer; }
 @keyframes gold-pulse { to { opacity:1; filter:brightness(1.5); } }
 @keyframes grand-glow { to { box-shadow:inset 0 0 100px #ffd85e82; } }
 @media (max-width:700px) { #sound-button { left:8px; bottom:43px; font-size:.55rem; padding:6px 8px; } #power-timers { top:21%; max-width:90vw; white-space:normal; font-size:.7rem; } }
+@media (max-width:700px) { #fullscreen-button { left:8px; bottom:82px; width:30px; height:30px; font-size:1.1rem; } #frenzy-banner { top:25%; max-width:90vw; font-size:clamp(1.2rem,5vw,2rem); } }
+@media (prefers-reduced-motion:reduce) { #game-container.frenzy-active #frenzy-banner { animation:none; } }
 @media (prefers-reduced-motion:reduce) { #power-visual, #game-over.grand-prize { animation:none !important; } }
 /* Keep a souvenir card at photo size when the gallery contains only one entry. */
 #gallery-photos figure { flex:0 1 280px; max-width:min(22vw,280px); }
@@ -244,6 +255,33 @@ button { font: inherit; cursor: pointer; }
   #start-screen #start-button:hover { transform:translate(-50%,-2px); }
 }
 @media (max-width:420px) { .rules-positive { grid-template-columns:repeat(2,minmax(0,1fr)); } .rules-host { height:135px; } .rules-host img { width:160px; height:135px; } #start-screen .rules-host p { width:140px; font-size:.66rem; } #start-screen { padding-bottom:145px; } #start-screen #start-button { bottom:65px; } }
+
+/* Private photo handoff: the existing download button stays available. */
+#photo-admin-link { align-self:center; margin-top:5px; color:#ffe2a1; font-size:.7rem; font-weight:900; letter-spacing:.12em; text-decoration:none; }
+#photo-admin-link:hover { text-decoration:underline; }
+.photo-share-button { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:29px; padding:4px 10px; border:1px solid #ffe6a0; border-radius:999px; background:linear-gradient(145deg,#8e5423,#b98532); box-shadow:0 0 13px #ffe39783,inset 0 1px #fff5cf77; color:#fff8df; font-size:.72rem; font-weight:900; letter-spacing:.02em; cursor:pointer; animation:qr-invite 3s ease-in-out infinite; }
+.photo-share-button:hover,.photo-share-button:focus-visible { background:linear-gradient(145deg,#ad6730,#d6a347); outline:2px solid #fff4c9; }
+.final-photo-frame { padding-bottom:78px; }
+.final-photo-frame figcaption { bottom:48px; }
+.final-photo-frame .photo-download { left:14px; right:auto; bottom:11px; }
+.final-photo-frame .photo-share-button { position:absolute; right:11px; bottom:10px; }
+.gallery-photo-tile .photo-share-button { position:absolute; left:3px; top:3px; min-width:25px; min-height:25px; padding:2px 5px; font-size:.9rem; }
+.gallery-photo-tile .photo-share-button span { display:none; }
+@keyframes qr-invite { 50% { box-shadow:0 0 22px #ffe397bd,inset 0 1px #fff5cf77; } }
+.photo-share-modal { position:absolute; inset:0; z-index:20; display:grid; place-items:center; padding:20px; background:#061b2cdd; }
+.photo-share-panel { position:relative; width:min(96vw,630px); max-height:94vh; overflow:auto; display:flex; flex-direction:column; align-items:center; gap:10px; padding:25px 28px 27px; border:4px solid #f7d88d; border-radius:24px; background:linear-gradient(145deg,#174f57,#112f47 65%,#5b3447); box-shadow:0 20px 70px #000b,0 0 42px #ffdb8299,inset 0 0 0 4px #fff1bc55; text-align:center; }
+.photo-share-panel::before { content:'✦ ❄ ✦'; color:#ffe7a7; letter-spacing:2em; text-indent:2em; }
+.photo-share-panel h2 { margin:0; color:#ffe5a0; font-size:clamp(1.5rem,3vw,2.6rem); text-shadow:0 4px 0 #994254,0 9px 22px #071e32; }
+.photo-share-panel p { margin:2px 0; color:#fff4dd; font-weight:800; }
+.photo-share-panel p.error { color:#ffc6c2; }
+.photo-share-panel #photo-share-preview { width:min(82vw,370px); max-height:24vh; aspect-ratio:16/9; object-fit:cover; border:4px solid #fff1c7; border-radius:10px; box-shadow:0 7px 20px #0019; }
+.photo-share-close { position:absolute; top:8px; right:12px; border:0; background:transparent; color:#fff5d9; font-size:2.3rem; line-height:1; }
+.photo-share-qr { padding:15px; border-radius:14px; background:white; box-shadow:0 0 0 4px #f9d47b,0 8px 28px #071d32; }
+.photo-share-qr canvas,.photo-share-qr img { display:block; width:min(65vw,340px) !important; height:min(65vw,340px) !important; image-rendering:pixelated; }
+.photo-share-spinner { width:50px; height:50px; border:5px solid #ffe5a077; border-top-color:#fff; border-radius:50%; animation:qr-spin .8s linear infinite; }
+@keyframes qr-spin { to { transform:rotate(360deg); } }
+@media (max-width:700px) { .final-photo-frame { padding-bottom:64px; } .final-photo-frame figcaption { bottom:38px; } .final-photo-frame .photo-share-button { right:5px; bottom:5px; padding:3px 5px; min-height:24px; font-size:.48rem; } .final-photo-frame .photo-download { left:5px; bottom:5px; } #photo-admin-link { font-size:.52rem; } }
+@media (prefers-reduced-motion:reduce) { .photo-share-button,.photo-share-spinner { animation:none; } }
 @media (prefers-reduced-motion:reduce) { .rules-host img { animation:none; } }
 @media (max-height:650px) and (min-width:1001px) { .rules-card { min-height:100px; } .rules-preview { width:86px; height:86px; } }
 /* A gallery card represents one player and contains one or two downloadable shots. */
@@ -264,3 +302,60 @@ button { font: inherit; cursor: pointer; }
   .final-photo-frame .photo-download span { display:none; }
   .gallery-photo-label { display:none; }
 }
+@media (max-width:700px) {
+  .final-photo-frame { padding-bottom:64px; }
+  .final-photo-frame figcaption { bottom:38px; }
+  .final-photo-frame .photo-download { left:5px; right:auto; bottom:5px; }
+  .final-photo-frame .photo-share-button { right:5px; bottom:5px; padding:3px 5px; min-height:24px; font-size:1rem; }
+  .final-photo-frame .photo-share-button span { display:none; }
+}
+
+/* One large souvenir per player; the second shot crossfades in the same place. */
+#gallery-screen { justify-content:flex-start; overflow-y:auto; gap:clamp(7px,1vh,14px); padding:clamp(12px,2vh,24px) 22px; }
+#gallery-screen h1 { font-size:clamp(2.4rem,4.7vw,5rem); line-height:1; }
+#gallery-photos { flex:1; width:min(98vw,1640px); min-height:0; max-width:none; justify-content:space-evenly; gap:clamp(12px,2vh,24px); }
+#gallery-photos section { flex:none; }
+#gallery-photos h2 { margin-bottom:10px; font-size:clamp(.9rem,1.35vw,1.3rem); }
+#gallery-photos .gallery-card-row { gap:clamp(12px,2vw,32px); }
+#gallery-photos .gallery-card-row figure { width:min(29vw,430px); max-width:none; padding:10px 10px 12px; }
+#gallery-photos .gallery-leaders figure.place-1 { width:min(31vw,470px); max-width:none; transform:scale(1.035); }
+#gallery-photos .gallery-others figure { width:min(26vw,385px); max-width:none; padding:9px; }
+#gallery-photos .gallery-photo-pair { position:relative; display:block; width:100%; aspect-ratio:16/9; overflow:hidden; border-radius:7px; background:#123d40; }
+#gallery-photos .gallery-photo-tile { position:absolute; inset:0; opacity:0; visibility:hidden; transform:scale(1.025); transition:opacity .7s ease,transform .9s ease,visibility .7s; }
+#gallery-photos .gallery-photo-tile.is-active { opacity:1; visibility:visible; transform:scale(1); }
+#gallery-photos .gallery-photo-tile img { width:100%; height:100%; aspect-ratio:16/9; object-fit:contain; border:0; border-radius:0; }
+#gallery-photos .gallery-photo-label { left:8px; bottom:8px; padding:4px 7px; font-size:clamp(.6rem,.75vw,.85rem); }
+#gallery-photos .gallery-photo-tile .photo-download { top:8px; right:8px; z-index:2; width:32px; height:32px; font-size:1rem; }
+#gallery-photos .gallery-photo-tile .photo-share-button { top:8px; left:8px; z-index:2; min-height:32px; padding:3px 9px; font-size:1rem; }
+#gallery-photos .gallery-next-shot { margin-top:6px; padding:4px 13px; border:1px solid #f7d88d; border-radius:99px; background:#124b55; color:#fff1c7; font-size:clamp(.65rem,.75vw,.82rem); font-weight:900; letter-spacing:.06em; }
+#gallery-photos .gallery-next-shot:hover,#gallery-photos .gallery-next-shot:focus-visible { background:#b63e50; outline:2px solid #fff1c7; }
+#gallery-photos figcaption { margin-top:5px; font-size:clamp(.9rem,1.15vw,1.2rem); }
+#gallery-photos .gallery-others figcaption { font-size:clamp(.85rem,1vw,1rem); }
+#gallery-photos .place-badge { font-size:clamp(.8rem,1vw,1rem); }
+#gallery-photos .place-1 .place-badge { font-size:clamp(1rem,1.25vw,1.3rem); }
+#gallery-play-button { margin-top:1px; padding:10px 30px; font-size:1rem; }
+.final-photo-frame { width:min(43vw,550px); }
+#final-photos { width:min(95vw,1190px); }
+@media (max-height:780px) and (min-width:701px) {
+  #gallery-photos { gap:6px; }
+  #gallery-photos .gallery-card-row figure { width:min(25vw,340px); padding:6px; }
+  #gallery-photos .gallery-leaders figure.place-1 { width:min(27vw,375px); }
+  #gallery-photos .gallery-others figure { width:min(23vw,310px); }
+  #gallery-screen h1 { font-size:clamp(2rem,3.9vw,3.5rem); }
+}
+@media (max-width:700px) {
+  #gallery-screen { padding:12px 8px; }
+  #gallery-screen h1 { font-size:clamp(1.45rem,6vw,2.4rem); line-height:1.05; }
+  #gallery-photos { width:100%; justify-content:flex-start; gap:12px; }
+  #gallery-photos .gallery-card-row { justify-content:flex-start; overflow-x:auto; padding:8px 5vw 12px; scroll-snap-type:x mandatory; }
+  #gallery-photos .gallery-card-row figure,#gallery-photos .gallery-leaders figure.place-1,#gallery-photos .gallery-others figure { flex:none; width:min(73vw,420px); max-width:none; scroll-snap-align:center; transform:none; }
+  #gallery-photos .gallery-leaders figure.place-1 { order:0; }
+  #gallery-photos .gallery-leaders figure.place-2 { order:1; }
+  #gallery-photos .gallery-leaders figure.place-3 { order:2; }
+  #gallery-photos .gallery-photo-label { display:block; }
+  #gallery-photos .place-badge,#gallery-photos .place-1 .place-badge { font-size:.8rem; }
+  #gallery-photos figcaption { font-size:.9rem; }
+  #final-photos { gap:6px; }
+  .final-photo-frame { width:46vw; }
+}
+@media (prefers-reduced-motion:reduce) { #gallery-photos .gallery-photo-tile { transition:none; transform:none; } }

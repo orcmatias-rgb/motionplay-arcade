@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MotionPlay Arcade · Christmas Rescue</title>
-    <link rel="stylesheet" href="styles.css?v=backdrops-1">
+    <link rel="stylesheet" href="styles.css?v=souvenir-1">
 
     <meta name="description" content="Rescata la Navidad con tus manos en MotionPlay Arcade.">
 </head>
@@ -26,12 +26,14 @@
         <div id="hand-status" role="status">BUSCANDO MANO</div>
         <div id="info-container">
             <div id="score-container">PUNTOS <span id="score">0</span></div>
-            <div id="timer-container">TIEMPO <span id="timer">2:00</span></div>
+            <div id="timer-container">TIEMPO <span id="timer">1:30</span></div>
         </div>
         <div id="power-banner" aria-live="polite"></div>
         <div id="visitor-message" role="status" aria-live="polite"></div>
         <div id="power-timers" aria-live="off"></div>
         <div id="power-visual" aria-hidden="true"></div>
+        <div id="frenzy-banner" role="status" aria-live="polite"></div>
+        <button id="fullscreen-button" type="button" aria-label="Activar pantalla completa" title="Pantalla completa">⛶</button>
         <button id="sound-button" type="button" aria-pressed="false">♫ ACTIVAR MÚSICA</button>
 
         <div id="start-screen">
@@ -39,7 +41,7 @@
                 <header class="rules-header">
                     <div><div class="eyebrow">MOTIONPLAY ARCADE PRESENTA</div><h1>CHRISTMAS RESCUE</h1><p>¡Rescata regalos y salva la Navidad!</p></div>
                     <div class="rules-host"><img src="santa-rules-presenter.png" alt="El Viejito Pascuero presenta las reglas"><p><strong>¡Ho, ho, ho!</strong><br>Rescata las fichas brillantes, esquiva a Don Musgo y posa para la foto final.</p></div>
-                    <div class="rules-facts"><span>⏱ <strong id="rules-duration">2 MINUTOS</strong> POR PARTIDA</span><span>☝ <strong>UNA MANO</strong> PARA JUGAR</span></div>
+                    <div class="rules-facts"><span>⏱ <strong id="rules-duration">1 MINUTO Y MEDIO</strong> POR PARTIDA</span><span>☝ <strong>UNA MANO</strong> PARA JUGAR</span></div>
                 </header>
                 <div class="rules-body">
                     <section class="rules-group"><h2>✦ ATRAPA ESTAS FICHAS · SUMAN PUNTOS</h2><div id="rules-positive" class="rules-cards rules-positive"></div></section>
@@ -53,6 +55,7 @@
                     </div>
                 </div>
                 <button id="start-button">¡JUGAR AHORA!</button>
+                <a id="photo-admin-link" href="photo-admin.html">FOTOGRAFÍAS Y RECUERDOS · CONFIGURACIÓN</a>
             </div>
         </div>
         
@@ -63,11 +66,13 @@
                     <img id="final-photo" alt="Foto sorpresa tomada durante la partida">
                     <figcaption>FOTO SORPRESA</figcaption>
                     <a id="download-final-photo" class="photo-download" download="motionplay-foto-sorpresa.jpg" aria-label="Descargar foto sorpresa" title="Descargar foto sorpresa">↓ <span>DESCARGAR</span></a>
+                    <button class="photo-share-button" type="button" aria-label="Lleva tu foto sorpresa al celular">▦ <span>LLEVA TU FOTO AL CELULAR</span></button>
                 </figure>
                 <figure class="final-photo-frame" id="posed-photo-frame" hidden>
                     <img id="posed-photo" alt="Foto posada tomada al terminar la partida">
                     <figcaption>FOTO FINAL</figcaption>
                     <a id="download-posed-photo" class="photo-download" download="motionplay-foto-final.jpg" aria-label="Descargar foto final" title="Descargar foto final">↓ <span>DESCARGAR</span></a>
+                    <button class="photo-share-button" type="button" aria-label="Lleva tu foto final al celular">▦ <span>LLEVA TU FOTO AL CELULAR</span></button>
                 </figure>
             </div>
             <p>Puntuación final: <span id="final-score">0</span></p>
@@ -95,6 +100,17 @@
             <div id="photo-stage-count">3</div>
         </div>
         <div id="attribution">Basado en <a href="https://github.com/collidingScopes/fruit-ninja" target="_blank" rel="noopener">Fruit Ninja de CollidingScopes</a></div>
+        <div id="photo-share-modal" class="photo-share-modal" role="dialog" aria-modal="true" aria-labelledby="photo-share-title" hidden>
+            <div class="photo-share-panel">
+                <button id="photo-share-close" class="photo-share-close" type="button" aria-label="Cerrar">×</button>
+                <h2 id="photo-share-title">¡Llévate tu recuerdo navideño!</h2>
+                <p id="photo-share-status" role="status"></p>
+                <img id="photo-share-preview" alt="Vista previa de la fotografía" hidden>
+                <div id="photo-share-spinner" class="photo-share-spinner" hidden aria-label="Preparando fotografía"></div>
+                <div id="photo-share-qr" class="photo-share-qr" hidden></div>
+                <p id="photo-share-expiry"></p>
+            </div>
+        </div>
     </div>
 </body>
 
@@ -102,12 +118,17 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 
-<script src="arcade-config.js"></script>
-<script src="arcade-logic.js"></script>
+<script src="arcade-config.js?v=frenzy-qr-1"></script>
+<script src="arcade-logic.js?v=frenzy-qr-1"></script>
 <script src="gallery-store.js"></script>
+<script src="photo-souvenir.js?v=souvenir-1"></script>
 <script src="christmas-objects.js"></script>
-<script src="rules-guide.js"></script>
-<script src="arcade-audio.js"></script>
+<script src="rules-guide.js?v=frenzy-qr-1"></script>
+<script src="arcade-audio.js?v=frenzy-qr-1"></script>
 <script src="visitor-dialogue.js"></script>
-<script src="game.js"></script>
+<script src="photo-share-config.js"></script>
+<script src="photo-share-client.js?v=frenzy-qr-1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="game.js?v=souvenir-1"></script>
+<script src="photo-share-ui.js?v=frenzy-qr-1"></script>
 </html>

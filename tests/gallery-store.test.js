@@ -31,6 +31,8 @@ test('una partida conserva las dos fotos sin duplicar su lugar en el podio', () 
     const image = 'data:image/jpeg;base64,AA==';
     const entry = { id: 9, score: 500, images: { spontaneous: image, posed: image } };
     assert.deepEqual(photosFor(entry).map(photo => photo.kind), ['spontaneous', 'posed']);
+    assert.deepEqual(photosFor(entry).map(photo => photo.framed), [false, false]);
+    assert.deepEqual(photosFor({ ...entry, framed: true }).map(photo => photo.framed), [true, true]);
     assert.equal(arrange([...photos, entry]).leaders.filter(photo => photo.id === 9).length, 1);
     assert.deepEqual(photosFor({ id: 10, image, score: 100 }).map(photo => photo.kind), ['spontaneous']);
 });

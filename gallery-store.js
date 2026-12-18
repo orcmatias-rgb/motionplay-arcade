@@ -6,8 +6,8 @@ const GalleryStore = (() => {
     function photosFor(entry) {
         const images = typeof entry.images === 'object' && entry.images ? entry.images : { spontaneous: entry.image };
         return [
-            { kind: 'spontaneous', label: 'Durante el juego', image: images.spontaneous },
-            { kind: 'posed', label: 'Foto final', image: images.posed }
+            { kind: 'spontaneous', label: 'Durante el juego', image: images.spontaneous, framed: !!entry.framed },
+            { kind: 'posed', label: 'Foto final', image: images.posed, framed: !!entry.framed }
         ].filter(photo => typeof photo.image === 'string' && photo.image.startsWith('data:image/'));
     }
     function arrange(photos, offset = 0, rotatingSlots = 3) {
@@ -41,8 +41,8 @@ const GalleryStore = (() => {
             tx.oncomplete = () => db.close();
         });
     }
-    async function add(images, score) {
-        const entry = { images: typeof images === 'string' ? { spontaneous: images } : images, score, created: Date.now() };
+    async function add(images, score, award = '', framed = false) {
+        const entry = { images: typeof images === 'string' ? { spontaneous: images } : images, score, award, framed, created: Date.now() };
         if (!photosFor(entry).length) return;
         const db = await open();
         await new Promise((resolve, reject) => {

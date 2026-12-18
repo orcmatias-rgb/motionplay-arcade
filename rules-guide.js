@@ -75,9 +75,9 @@ const RulesGuide = (() => {
     }
 
     function init() {
-        const minutes = MotionPlayConfig.durationSeconds / 60;
-        document.getElementById('rules-duration').textContent = Number.isInteger(minutes)
-            ? `${minutes} MINUTOS` : `${MotionPlayConfig.durationSeconds} SEGUNDOS`;
+        const seconds = MotionPlayConfig.durationSeconds;
+        document.getElementById('rules-duration').textContent = seconds === 90
+            ? '1 MINUTO Y MEDIO' : seconds % 60 === 0 ? `${seconds / 60} MINUTOS` : `${seconds} SEGUNDOS`;
         const containers = {
             positive: document.getElementById('rules-positive'),
             negative: document.getElementById('rules-negative'),

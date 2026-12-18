@@ -1,6 +1,6 @@
 // Original, synthesized Christmas score and effects. No external audio files.
 const ArcadeAudio = (() => {
-    let context, master, musicGain, mode = 'menu', power = '', remaining = 120;
+    let context, master, musicGain, mode = 'menu', power = '', remaining = 90, frenzy = false;
     let beat = 0, nextBeat = 0, timer, tempo = 94, enabled = false;
     const melody = [76, 76, 76, 0, 76, 76, 76, 0, 76, 79, 72, 74, 76, 0, 0, 0,
         77, 77, 77, 77, 77, 76, 76, 76, 76, 74, 74, 76, 74, 0, 79, 0];
@@ -37,6 +37,7 @@ const ArcadeAudio = (() => {
         if (mode !== 'game') return 94;
         if (power === 'slow') return 68;
         if (power === 'speed') return 166;
+        if (frenzy) return remaining <= 10 ? 174 : 150;
         return remaining <= 15 ? 150 + (15 - remaining) * 1.2 : 124;
     }
     function schedule() {
@@ -66,9 +67,9 @@ const ArcadeAudio = (() => {
         if (enabled && !timer) { nextBeat = context.currentTime + .07; timer = setInterval(schedule, 70); }
         return enabled;
     }
-    function setState(nextMode, nextPower = '', seconds = 120) {
+    function setState(nextMode, nextPower = '', seconds = 90, isFrenzy = false) {
         const changed = mode !== nextMode;
-        mode = nextMode; power = nextPower; remaining = seconds;
+        mode = nextMode; power = nextPower; remaining = seconds; frenzy = isFrenzy;
         if (changed && musicGain && context) musicGain.gain.setTargetAtTime(nextMode === 'result' ? .001 : .25, context.currentTime, .3);
     }
     function rescue(name, special = false, doubled = false) {
@@ -90,6 +91,10 @@ const ArcadeAudio = (() => {
         voice(750, .075, 'triangle', .06, .065, 360);
     }
     function go() { voice(780, .18, 'sine', .12); voice(1170, .27, 'sine', .1, .12); }
+    function frenzyCue(kind) {
+        const notes = kind === 'warning' ? [659, 880, 1047] : kind === 'start' ? [523, 784, 1047, 1568] : [1047, 784];
+        notes.forEach((note, index) => voice(note, kind === 'start' ? .28 : .18, 'triangle', .09, index * .085, note * 1.05));
+    }
     function activate(kind) {
         const sequence = kind === 'slow' ? [1100, 760, 440] : kind === 'speed' ? [500, 760, 1140, 1700] : kind === 'santa' ? [660, 880, 990, 1320] : [520, 780, 1040, 1560];
         sequence.forEach((note, i) => voice(note, kind === 'slow' ? .45 : .22, kind === 'speed' ? 'triangle' : 'sine', .115, i * .08, kind === 'slow' ? note * .55 : note * 1.12));
@@ -130,5 +135,5 @@ const ArcadeAudio = (() => {
         spoken.onerror = restoreMusic;
         window.speechSynthesis.speak(spoken);
     }
-    return { unlock, setEnabled, setState, rescue, danger, countdown, photoShutter, go, power: activate, combo, finish, visitor };
+    return { unlock, setEnabled, setState, rescue, danger, countdown, photoShutter, go, frenzy: frenzyCue, power: activate, combo, finish, visitor };
 })();
