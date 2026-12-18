@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="112" viewBox="0 0 96 112">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff786e"/><stop offset=".5" stop-color="#dc253f"/><stop offset="1" stop-color="#861e35"/></linearGradient><filter id="s"><feGaussianBlur stdDeviation="2"/></filter></defs>
+<path d="M26 52V25a8 8 0 0 1 16 0v15-21a8 8 0 0 1 16 0v22-16a8 8 0 0 1 16 0v31c7-5 14-1 13 8-1 10-9 21-18 28H32C19 80 9 64 9 57c0-10 11-13 17-5Z" fill="#ffe2a1" opacity=".6" filter="url(#s)"/>
+<path d="M25 51V26a8 8 0 0 1 16 0v16-24a8 8 0 0 1 16 0v24-17a8 8 0 0 1 16 0v29c6-4 13-1 13 7 0 10-8 20-18 28H32C20 78 10 63 10 57c0-10 10-12 15-6Z" fill="url(#g)" stroke="#fff4d9" stroke-width="3" stroke-linejoin="round"/>
+<path d="M42 42V62M57 42V62M73 54v9" stroke="#7e2036" stroke-opacity=".45" stroke-width="2"/>
+<rect x="27" y="84" width="42" height="19" rx="8" fill="#fff4d9" stroke="#e5bd74" stroke-width="3"/>
+<path d="M34 90h28" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<path d="m48 56 2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8Z" fill="#ffe788" stroke="#fff8cd"/>
+</svg>

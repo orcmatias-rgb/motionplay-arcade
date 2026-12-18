@@ -359,3 +359,33 @@ button { font: inherit; cursor: pointer; }
   .final-photo-frame { width:46vw; }
 }
 @media (prefers-reduced-motion:reduce) { #gallery-photos .gallery-photo-tile { transition:none; transform:none; } }
+
+/* Local gallery browser and game-universe accents. */
+#gallery-all-button { position:relative; z-index:2; padding:9px 24px; border:1px solid #ffe7a5; border-radius:99px; background:#135469; color:#fff0c4; font-weight:900; letter-spacing:.08em; box-shadow:0 0 18px #f8cc7466; cursor:pointer; }
+.gallery-character { position:absolute; z-index:0; width:clamp(75px,12vw,200px); height:auto; object-fit:contain; opacity:.9; pointer-events:none; filter:drop-shadow(0 9px 10px #071f2b); }
+.gallery-elf { left:1%; bottom:8%; }
+.gallery-musgo { right:1%; top:17%; transform:scaleX(-1); }
+#gallery-screen > :not(.gallery-character) { position:relative; z-index:1; }
+#gallery-all-panel { position:absolute !important; z-index:12 !important; inset:3%; display:flex; flex-direction:column; gap:10px; padding:18px; overflow:auto; border:2px solid #f5d389; border-radius:22px; background:linear-gradient(140deg,#103c4ff7,#165a55f7),url('workshop-scene.jpg') center/cover; box-shadow:0 18px 70px #041b2be8; }
+#gallery-all-panel[hidden] { display:none !important; }
+#gallery-all-panel header { display:flex; align-items:center; justify-content:space-between; }
+#gallery-all-panel h2 { margin:0; color:#fff0ba; font-size:clamp(1.4rem,3vw,2.8rem); }
+#gallery-all-panel header button { border:1px solid #fff0bb; border-radius:50%; width:42px; height:42px; background:#a53548; color:white; font-size:1.3rem; cursor:pointer; }
+#gallery-all-panel p { margin:0; color:#ffe5a9; }
+#gallery-all-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; flex:1; align-content:start; }
+#gallery-all-grid figure { width:100% !important; max-width:none !important; transform:none !important; }
+#gallery-all-grid .gallery-photo-pair { aspect-ratio:16/9; }
+#gallery-all-panel nav { display:flex; justify-content:center; align-items:center; gap:14px; }
+#gallery-all-panel nav button { padding:9px 16px; border:1px solid #f5d389; border-radius:99px; background:#a93347; color:white; font-weight:900; cursor:pointer; }
+#gallery-all-panel nav button:disabled { opacity:.4; cursor:default; }
+#hand-pointer { width:48px; height:56px; border:0; border-radius:0; background:url('santa-glove.svg') center/contain no-repeat; box-shadow:none; filter:drop-shadow(0 0 9px #ffe69d); }
+#hand-pointer::after { display:none; }
+.blade-trail { height:5px; background:linear-gradient(90deg,#fff6cd,#ffe09199,transparent) !important; box-shadow:0 0 10px #fff0b9; }
+.blade-trail::after { content:'✦'; position:absolute; right:0; top:-7px; color:#fff6c9; font-size:15px; text-shadow:0 0 8px #ffe190; }
+@media(max-width:700px) { .gallery-character { opacity:.45; width:75px; } #gallery-all-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } #gallery-all-panel { inset:2%; padding:10px; } }
+#gallery-all-grid .gallery-photo-pair { position:relative; display:block; overflow:hidden; border-radius:7px; background:#123d40; }
+#gallery-all-grid .gallery-photo-tile { position:absolute; inset:0; opacity:0; visibility:hidden; transition:opacity .5s ease,visibility .5s; }
+#gallery-all-grid .gallery-photo-tile.is-active { opacity:1; visibility:visible; }
+#gallery-all-grid .gallery-photo-tile img { display:block; width:100%; height:100%; object-fit:contain; border:0; }
+#gallery-all-grid .gallery-next-shot { margin-top:5px; padding:5px 10px; border:1px solid #f7d88d; border-radius:99px; background:#124b55; color:#fff1c7; font-weight:900; cursor:pointer; }
+#hand-pointer { transform:translate(-50%,-14%); }

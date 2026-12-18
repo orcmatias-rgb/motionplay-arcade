@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MotionPlay Arcade · Christmas Rescue</title>
-    <link rel="stylesheet" href="styles.css?v=souvenir-1">
+    <link rel="stylesheet" href="styles.css?v=local-gallery-1">
 
     <meta name="description" content="Rescata la Navidad con tus manos en MotionPlay Arcade.">
 </head>
@@ -80,11 +80,20 @@
             <button id="restart-button">NUEVA PARTIDA</button>
         </div>
         <div id="gallery-screen" hidden>
+            <img class="gallery-character gallery-elf" src="visitor-elf-premium.png" alt="" aria-hidden="true">
+            <img class="gallery-character gallery-musgo" src="don-musgo.png" alt="" aria-hidden="true">
             <div class="eyebrow">RECUERDOS DE LA FERIA</div>
             <h1>HÉROES DE LA NAVIDAD</h1>
             <div id="gallery-photos"></div>
+            <button id="gallery-all-button" type="button">✦ VER TODA LA GALERÍA ✦</button>
             <button id="gallery-play-button">NUEVA PARTIDA</button>
             <button id="clear-gallery-button" type="button">BORRAR GALERÍA LOCAL</button>
+            <div id="gallery-all-panel" hidden role="dialog" aria-modal="true" aria-labelledby="gallery-all-title">
+                <header><h2 id="gallery-all-title">TODOS LOS HÉROES</h2><button id="gallery-close-button" type="button" aria-label="Cerrar galería">✕</button></header>
+                <p>Elige una foto para descargarla o llevarla al celular.</p>
+                <div id="gallery-all-grid" class="gallery-card-row"></div>
+                <nav><button id="gallery-prev-button" type="button">← ANTERIORES</button><span id="gallery-page-label"></span><button id="gallery-next-button" type="button">SIGUIENTES →</button></nav>
+            </div>
         </div>
         
         <div id="loading">
@@ -121,7 +130,7 @@
 <script src="arcade-config.js?v=local-perf-1"></script>
 <script src="arcade-logic.js?v=frenzy-qr-1"></script>
 <script src="hand-lock.js?v=local-perf-1"></script>
-<script src="gallery-store.js"></script>
+<script src="gallery-store.js?v=local-gallery-1"></script>
 <script src="photo-souvenir.js?v=souvenir-1"></script>
 <script src="christmas-objects.js?v=local-perf-1"></script>
 <script src="rules-guide.js?v=frenzy-qr-1"></script>
@@ -130,6 +139,6 @@
 <script src="photo-share-config.js"></script>
 <script src="photo-share-client.js?v=frenzy-qr-1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="game.js?v=local-perf-1"></script>
+<script src="game.js?v=local-gallery-1"></script>
 <script src="photo-share-ui.js?v=frenzy-qr-1"></script>
 </html>

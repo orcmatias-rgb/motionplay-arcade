@@ -80,6 +80,12 @@ const resultAward = document.getElementById('result-award');
 let audioPreference = null;
 const galleryScreen = document.getElementById('gallery-screen');
 const galleryPhotos = document.getElementById('gallery-photos');
+const galleryAllPanel = document.getElementById('gallery-all-panel');
+const galleryAllGrid = document.getElementById('gallery-all-grid');
+let galleryAllPhotos = [];
+let galleryPage = 0;
+let galleryPageRender = 0;
+const galleryPageSize = 6;
 const visitorElf = document.querySelector('.visitor-elf');
 const visitorSanta = document.querySelector('.visitor-santa');
 const visitorMessage = document.getElementById('visitor-message');
@@ -451,14 +457,6 @@ function createBladeTrail(x1, y1, x2, y2) {
     trail.style.left = `${x1}px`;
     trail.style.top = `${y1}px`;
     trail.style.transform = `rotate(${angle}rad)`;
-    
-    // Add a random vibrant color to each trail segment
-    const vibrantColors = ['#fff5c7', '#f5cf70', '#a8f5e6', '#ffdfad'];
-    const randomColor = vibrantColors[Math.floor(Math.random() * vibrantColors.length)];
-    trail.style.backgroundColor = randomColor;
-    
-    // Add box shadow for glow effect
-    trail.style.boxShadow = `0 0 10px 2px ${randomColor}`;
     
     gameContainer.appendChild(trail);
     gameState.bladeTrails.push({
@@ -899,6 +897,7 @@ function startGame() {
         soundButton.textContent = '♫ MÚSICA ACTIVADA';
     }
     galleryScreen.hidden = true;
+    galleryAllPanel.hidden = true;
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
     clearInterval(gameState.galleryPhotoRotation);
@@ -1094,6 +1093,7 @@ function showWelcome() {
     clearInterval(gameState.galleryRotation);
     clearInterval(gameState.galleryPhotoRotation);
     galleryScreen.hidden = true;
+    galleryAllPanel.hidden = true;
     gameOverScreen.style.display = 'none';
     finalPhotoElement.removeAttribute('src');
     finalPhotoFrame.hidden = true;
@@ -1116,6 +1116,7 @@ async function showGallery() {
     gameOverScreen.style.display = 'none';
     startScreen.style.display = 'none';
     galleryScreen.hidden = false;
+    galleryAllPhotos = [...photos].sort((a, b) => b.id - a.id);
     gameState.galleryShotPhase = 0;
     const { leaders, others } = GalleryStore.arrange(photos);
     const leadersSection = document.createElement('section');
@@ -1187,6 +1188,7 @@ async function createGalleryCard(photo, place = 0) {
         tile.setAttribute('aria-hidden', String(index !== initialShot));
         tile.inert = index !== initialShot;
         const image = document.createElement('img');
+        image.loading = 'lazy';
         image.src = shot.image;
         image.alt = `${shot.label} · ${photo.score} puntos`;
         const label = document.createElement('span');
@@ -1229,6 +1231,20 @@ async function createGalleryCard(photo, place = 0) {
     return card;
 }
 
+async function renderAllGalleryPage() {
+    const generation = gameState.galleryGeneration;
+    const render = ++galleryPageRender;
+    const pages = Math.max(1, Math.ceil(galleryAllPhotos.length / galleryPageSize));
+    galleryPage = Math.max(0, Math.min(galleryPage, pages - 1));
+    document.getElementById('gallery-page-label').textContent = `${galleryPage + 1} / ${pages}`;
+    document.getElementById('gallery-prev-button').disabled = galleryPage === 0;
+    document.getElementById('gallery-next-button').disabled = galleryPage >= pages - 1;
+    const entries = galleryAllPhotos.slice(galleryPage * galleryPageSize, (galleryPage + 1) * galleryPageSize);
+    const cards = await Promise.all(entries.map(photo => createGalleryCard(photo)));
+    if (generation !== gameState.galleryGeneration || render !== galleryPageRender || galleryAllPanel.hidden) return;
+    galleryAllGrid.replaceChildren(...cards);
+}
+
 // Handle window resize
 function onWindowResize() {
     const width = gameContainer.clientWidth, height = gameContainer.clientHeight;
@@ -1254,6 +1270,14 @@ async function init() {
     });
     restartButton.addEventListener('click', showWelcome);
     document.getElementById('gallery-play-button').addEventListener('click', showWelcome);
+    document.getElementById('gallery-all-button').addEventListener('click', () => {
+        galleryPage = 0;
+        galleryAllPanel.hidden = false;
+        void renderAllGalleryPage();
+    });
+    document.getElementById('gallery-close-button').addEventListener('click', () => { galleryAllPanel.hidden = true; galleryAllGrid.replaceChildren(); });
+    document.getElementById('gallery-prev-button').addEventListener('click', () => { galleryPage--; void renderAllGalleryPage(); });
+    document.getElementById('gallery-next-button').addEventListener('click', () => { galleryPage++; void renderAllGalleryPage(); });
     document.getElementById('clear-gallery-button').addEventListener('click', async () => {
         if (!confirm('¿Borrar todas las fotos guardadas en este computador?')) return;
         try { await GalleryStore.clear(); showWelcome(); }

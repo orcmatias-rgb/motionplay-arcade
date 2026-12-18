@@ -53,3 +53,9 @@ Ejecuta `node --test tests/*.test.js`, `node --check game.js`, `node --check chr
 ## Licencias y atribución
 
 El README del proyecto original declara “MIT License”, pero falta un archivo `LICENSE` formal. Confirma ese aviso antes del uso comercial y conserva la atribución a CollidingScopes. Los nuevos modelos procedurales y efectos son originales; las imágenes del taller y los personajes fueron generadas para este proyecto. La partitura y efectos de WebAudio se programaron aquí sin muestras externas. El generador de QR usa [QRCode.js](https://github.com/davidshimjs/qrcodejs) con licencia MIT. Revisa también las condiciones de Three.js y MediaPipe antes de distribuir el juego comercialmente.
+
+## Galería local y cursor navideño (rama local)
+
+La galería local conserva las participaciones durante cuatro horas. Los tres puntajes más altos y sus dos fotos permanecen hasta que otra participación los desplace. Una participación que sale del podio vuelve al plazo normal de cuatro horas contado desde su captura; si ya venció, se elimina. Se mantiene el máximo de 40 participaciones para limitar el uso de almacenamiento. «Ver toda la galería» muestra seis participaciones por página, ordenadas de más reciente a más antigua; cada foto conserva descarga y QR. El vencimiento de los enlaces del almacenamiento privado sigue siendo independiente y no cambia aquí.
+
+El cursor visual usa `santa-glove.svg` y una estela breve de brillo. MediaPipe y las coordenadas de colisión no se modificaron. Hay personajes decorativos en los laterales de la galería; no reciben eventos de puntero.

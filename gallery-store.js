@@ -2,6 +2,7 @@
 const GalleryStore = (() => {
     const databaseName = 'motionplay-gallery';
     const limit = 40;
+    const retentionMs = 4 * 60 * 60 * 1000;
     const scoreOrder = (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0) || b.id - a.id;
     function photosFor(entry) {
         const images = typeof entry.images === 'object' && entry.images ? entry.images : { spontaneous: entry.image };
@@ -17,10 +18,10 @@ const GalleryStore = (() => {
         const rotating = Array.from({ length: Math.min(rotatingSlots, others.length) }, (_, index) => others[(offset + index) % others.length]);
         return { leaders, others, rotating };
     }
-    function retained(photos, maximum = limit) {
+    function retained(photos, maximum = limit, now = Date.now()) {
         const { leaders, others } = arrange(photos);
         const pinned = leaders.slice(0, maximum);
-        return [...pinned, ...others.slice(0, maximum - pinned.length)];
+        return [...pinned, ...others.filter(photo => !photo.created || now - photo.created < retentionMs).slice(0, maximum - pinned.length)];
     }
     function open() {
         return new Promise((resolve, reject) => {
@@ -34,9 +35,15 @@ const GalleryStore = (() => {
     async function list() {
         const db = await open();
         return new Promise((resolve, reject) => {
-            const tx = db.transaction('photos', 'readonly');
-            const request = tx.objectStore('photos').getAll();
-            request.onsuccess = () => resolve(request.result.sort((a, b) => b.id - a.id));
+            const tx = db.transaction('photos', 'readwrite');
+            const store = tx.objectStore('photos');
+            const request = store.getAll();
+            request.onsuccess = () => {
+                const photos = request.result;
+                const keep = new Set(retained(photos).map(photo => photo.id));
+                photos.filter(photo => !keep.has(photo.id)).forEach(photo => store.delete(photo.id));
+                resolve(photos.filter(photo => keep.has(photo.id)).sort((a, b) => b.id - a.id));
+            };
             request.onerror = () => reject(request.error);
             tx.oncomplete = () => db.close();
         });
@@ -75,6 +82,6 @@ const GalleryStore = (() => {
         });
         db.close();
     }
-    return { add, list, clear, arrange, retained, photosFor, limit };
+    return { add, list, clear, arrange, retained, photosFor, limit, retentionMs };
 })();
 if (typeof module !== 'undefined') module.exports = GalleryStore;
