@@ -1,6 +1,6 @@
 # Fotos al celular por QR
 
-El QR aparece directamente al solicitarlo, sin iniciar sesión en el juego. El panel administrativo conserva la cuenta del encargado. **Esta actualización requiere aplicar la migración nueva y desplegar el código actualizado de la función antes de publicar la página.** La descarga local de ambas fotos sigue funcionando si falla Internet; no se crea un QR sin una subida confirmada.
+El QR aparece directamente al solicitarlo, sin iniciar sesión en el juego. El panel administrativo conserva la cuenta del encargado. La migración `public_photo_upload` y la versión 7 de `hyper-processor` se aplicaron al proyecto `zvfjwlkuehxilhvpbdtj` el 18 de diciembre de 2026. La descarga local de ambas fotos sigue funcionando si falla Internet; no se crea un QR sin una subida confirmada.
 
 ## Arquitectura
 
@@ -12,9 +12,13 @@ El QR aparece directamente al solicitarlo, sin iniciar sesión en el juego. El p
 
 ## Actualización del proyecto existente
 
+Estos pasos ya se completaron en el proyecto indicado arriba; consérvalos como referencia para otro despliegue o una recuperación.
+
 1. En el SQL Editor, ejecuta **una vez** `supabase/migrations/20261218000000_public_photo_upload.sql`. Esta migración permite que las fotos nuevas no dependan de una cuenta de operador, sin abrir el acceso público a las tablas.
 2. En **Edge Functions → hyper-processor → Code**, reemplaza el código por el contenido actualizado de `supabase/functions/photo-share/index.ts` y pulsa **Deploy updates**. Conserva **Verify JWT desactivado**. Los cuatro secretos existentes y el job `motionplay-expired-photos` se mantienen; no vuelvas a ejecutar `cron-setup.sql`.
 3. Comprueba que `GET /functions/v1/hyper-processor/public-config` responda con `qrEnabled` y `jpegQuality`, y que `GET /functions/v1/hyper-processor/stats` siga rechazando solicitudes sin la cuenta del encargado. Luego publica la rama en GitHub Pages.
+
+Verificación del 18 de diciembre de 2026: `public-config` respondió 200; `stats` sin sesión respondió 401; una foto PNG de prueba se subió con 201 y su enlace se resolvió con 200. El bucket seguía privado, RLS activo y el job `motionplay-expired-photos` activo. La foto de prueba vence en 24 horas y será eliminada por ese job.
 
 ## Configuración inicial para otro proyecto
 
