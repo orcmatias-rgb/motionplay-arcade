@@ -2,6 +2,7 @@ const PhotoShareClient = (() => {
     const config = window.MotionPlayPhotoConfig || {};
     const base = String(config.supabaseUrl || '').replace(/\/+$/, '');
     const key = String(config.publishableKey || '');
+    const functionName = String(config.functionName || 'photo-share');
     const storageKey = 'motionplay-photo-operator-session';
     let session = null;
     const uploadCache = new Map();
@@ -60,7 +61,7 @@ const PhotoShareClient = (() => {
         const headers = { apikey: key };
         if (options.auth) headers.authorization = `Bearer ${await accessToken()}`;
         if (options.body && !(options.body instanceof FormData)) headers['content-type'] = 'application/json';
-        const response = await fetch(`${base}/functions/v1/photo-share/${action}`, {
+        const response = await fetch(`${base}/functions/v1/${functionName}/${action}`, {
             method: options.method || 'GET', headers,
             body: options.body instanceof FormData ? options.body : options.body ? JSON.stringify(options.body) : undefined,
             cache: 'no-store'

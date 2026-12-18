@@ -29,13 +29,9 @@ Esta función es opcional y queda **inactiva hasta desplegar el backend privado 
    values ('UUID_DE_LA_CUENTA');
    ```
 
-4. Genera dos secretos **distintos** de al menos 32 caracteres aleatorios (`openssl rand -hex 32` dos veces). Configura en **Edge Function Secrets** los cuatro valores de `supabase/.env.example`: `PUBLIC_SITE_URL`, `ALLOWED_ORIGIN`, `SHARE_TOKEN_SECRET` y `CLEANUP_SECRET`. No guardes los valores reales en Git. `SUPABASE_URL` y `SUPABASE_SECRET_KEYS` los inyecta el proyecto alojado. Despliega:
+4. Genera dos secretos **distintos** de al menos 32 caracteres aleatorios (`openssl rand -hex 32` dos veces). Configura en **Edge Function Secrets** los cuatro valores de `supabase/.env.example`: `PUBLIC_SITE_URL`, `ALLOWED_ORIGIN`, `SHARE_TOKEN_SECRET` y `CLEANUP_SECRET`. No guardes los valores reales en Git. `SUPABASE_URL` y `SUPABASE_SECRET_KEYS` los inyecta el proyecto alojado. En este proyecto la función ya fue creada desde el Dashboard con el nombre `hyper-processor` y la verificación JWT está desactivada. Su código corresponde a `supabase/functions/photo-share/index.ts`. Para futuras actualizaciones desde el Dashboard, edita esa función; si usas CLI, primero coloca el archivo bajo `supabase/functions/hyper-processor/index.ts` y ejecuta `supabase functions deploy hyper-processor`.
 
-   ```sh
-   supabase functions deploy photo-share --yes
-   ```
-
-5. En `photo-share-config.js` configura solamente `supabaseUrl` y `publishableKey`. Publica ese archivo junto con las páginas estáticas en GitHub Pages. **No** agregues ninguna clave secreta a ese archivo.
+5. En `photo-share-config.js` configura solamente `supabaseUrl`, `publishableKey` y `functionName`. Ya apuntan al proyecto y a `hyper-processor`. Publica ese archivo junto con las páginas estáticas en GitHub Pages. **No** agregues ninguna clave secreta a ese archivo.
 6. Para la eliminación automática, toma `supabase/cron-setup.sql`, sustituye `PROJECT_REF` y el placeholder del secreto en una copia local no versionada, y ejecútala en el SQL Editor. El secreto debe coincidir con `CLEANUP_SECRET`. Verifica que el job `motionplay-expired-photos` aparezca activo en Supabase Cron y comprueba sus ejecuciones. El job envía una firma, no el secreto.
 7. Abre `photo-admin.html`, inicia sesión como operador y comprueba que el panel indique **CONECTADO**. Allí puedes activar o desactivar QR, ajustar conservación (1–72 horas; 24 por defecto), calidad JPG (0,50–0,95), consultar cantidad y espacio, y eliminar fotos concretas.
 

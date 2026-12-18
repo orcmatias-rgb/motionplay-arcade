@@ -14,7 +14,7 @@ select cron.schedule('motionplay-expired-photos', '*/15 * * * *', $$
     secret text := (select decrypted_secret from vault.decrypted_secrets where name = 'motionplay_cleanup_secret');
   begin
     perform net.http_post(
-      url := (select decrypted_secret from vault.decrypted_secrets where name = 'motionplay_project_url') || '/functions/v1/photo-share/cleanup',
+      url := (select decrypted_secret from vault.decrypted_secrets where name = 'motionplay_project_url') || '/functions/v1/hyper-processor/cleanup',
       headers := jsonb_build_object(
         'content-type', 'application/json',
         'x-cleanup-ts', ts,
