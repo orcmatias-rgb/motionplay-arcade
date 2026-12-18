@@ -33,7 +33,7 @@ El juego intenta tomar una foto sorpresa durante la partida. Al llegar a cero, a
 
 ## Foto al celular por QR
 
-Hay un botón adicional junto a la descarga de cada foto en el resultado y la galería. Solo al usarlo, un operador autenticado puede subir la imagen comprimida a un bucket privado de Supabase y mostrar un QR real. `photo.html` permite al participante verla, descargarla o compartirla desde su teléfono; `photo-admin.html` permite gestionar la función, conservación, calidad, uso y borrado. La retención inicial es de 24 horas y una tarea programada elimina lo vencido. **Esta rama no tiene un proyecto Supabase configurado:** `photo-share-config.js` está vacío, así que el botón explica que falta la conexión y no genera códigos ficticios. La descarga local permanece intacta. Consulta [PHOTO_QR_SETUP.md](PHOTO_QR_SETUP.md) para conectar y probar el servicio.
+Hay un botón adicional junto a la descarga de cada foto en el resultado y la galería. Solo al usarlo, un operador autenticado puede subir la imagen comprimida a un bucket privado de Supabase y mostrar un QR real. `photo.html` permite al participante verla, descargarla o compartirla desde su teléfono; `photo-admin.html` permite gestionar la función, conservación, calidad, uso y borrado. La retención inicial es de 24 horas y una tarea programada elimina lo vencido. La URL del proyecto y su clave pública ya están en `photo-share-config.js`. **La transferencia aún requiere desplegar la migración, la función, sus secretos y autorizar una cuenta de operador.** La descarga local permanece intacta. Consulta [PHOTO_QR_SETUP.md](PHOTO_QR_SETUP.md) para completar la conexión y probar el servicio.
 
 ## Verificación
 

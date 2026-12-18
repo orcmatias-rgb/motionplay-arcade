@@ -1,6 +1,6 @@
 # Fotos al celular por QR
 
-Esta función es opcional y queda **inactiva hasta conectar Supabase**. El juego y la descarga local de ambas fotos siguen funcionando. No se crea ningún QR si la subida privada no devuelve un enlace real.
+Esta función es opcional y queda **inactiva hasta desplegar el backend privado y autorizar un operador**. El juego y la descarga local de ambas fotos siguen funcionando. No se crea ningún QR si la subida privada no devuelve un enlace real.
 
 ## Arquitectura
 
@@ -12,11 +12,11 @@ Esta función es opcional y queda **inactiva hasta conectar Supabase**. El juego
 
 ## Conexión de un proyecto Supabase
 
-1. Crea un proyecto en Supabase y anota el **project ref**, la URL HTTPS del proyecto y la **publishable key**. La publishable key puede estar en el navegador; la **secret/service role key nunca**.
+1. Proyecto creado: `zvfjwlkuehxilhvpbdtj`. Su URL HTTPS y la **publishable key** ya están en `photo-share-config.js`. La publishable key puede estar en el navegador; la **secret/service role key nunca**.
 2. Instala la [CLI oficial](https://supabase.com/docs/guides/local-development/cli/getting-started), inicia sesión y ejecuta en la raíz del repositorio:
 
    ```sh
-   supabase link PROJECT_REF
+   supabase link --project-ref zvfjwlkuehxilhvpbdtj
    supabase db push --remote
    ```
 
