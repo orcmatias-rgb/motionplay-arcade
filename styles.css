@@ -378,7 +378,7 @@ button { font: inherit; cursor: pointer; }
 #gallery-all-panel nav { display:flex; justify-content:center; align-items:center; gap:14px; }
 #gallery-all-panel nav button { padding:9px 16px; border:1px solid #f5d389; border-radius:99px; background:#a93347; color:white; font-weight:900; cursor:pointer; }
 #gallery-all-panel nav button:disabled { opacity:.4; cursor:default; }
-#hand-pointer { width:48px; height:56px; border:0; border-radius:0; background:url('santa-glove.svg') center/contain no-repeat; box-shadow:none; filter:drop-shadow(0 0 9px #ffe69d); }
+#hand-pointer { border:0; border-radius:0; box-shadow:none; }
 #hand-pointer::after { display:none; }
 .blade-trail { height:5px; background:linear-gradient(90deg,#fff6cd,#ffe09199,transparent) !important; box-shadow:0 0 10px #fff0b9; }
 .blade-trail::after { content:'✦'; position:absolute; right:0; top:-7px; color:#fff6c9; font-size:15px; text-shadow:0 0 8px #ffe190; }
@@ -388,4 +388,9 @@ button { font: inherit; cursor: pointer; }
 #gallery-all-grid .gallery-photo-tile.is-active { opacity:1; visibility:visible; }
 #gallery-all-grid .gallery-photo-tile img { display:block; width:100%; height:100%; object-fit:contain; border:0; }
 #gallery-all-grid .gallery-next-shot { margin-top:5px; padding:5px 10px; border:1px solid #f7d88d; border-radius:99px; background:#124b55; color:#fff1c7; font-weight:900; cursor:pointer; }
-#hand-pointer { transform:translate(-50%,-14%); }
+/* Santa's leather glove is the precise slash pointer; sparkles reuse each trail node. */
+#hand-pointer { width:78px; height:72px; transform:translate(-7%,-7%); background:url('santa-glove-pointer.png') center/contain no-repeat; filter:drop-shadow(0 2px 3px #102b36bb) drop-shadow(0 0 7px #ffe6a688); }
+.blade-trail { z-index:5; height:4px; border-radius:99px; background:linear-gradient(90deg,#a7f8ff00 0%,#bffaffaa 20%,#fff4c9 52%,#ffd56aaa 80%,#ffd56a00 100%) !important; box-shadow:0 0 8px #fff2ba,0 0 15px #a9f4ff88; }
+.blade-trail::before,.blade-trail::after { content:'✦'; position:absolute; top:-9px; color:#fff7d7; font-size:16px; line-height:1; text-shadow:0 0 7px #ffe7a2,0 0 12px #a8f5ff; }
+.blade-trail::before { left:18%; font-size:11px; top:-5px; }
+.blade-trail::after { right:12%; }
