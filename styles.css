@@ -132,6 +132,20 @@ button { font: inherit; cursor: pointer; }
 @media (max-width:700px) { #fullscreen-button { left:8px; bottom:82px; width:30px; height:30px; font-size:1.1rem; } #frenzy-banner { top:25%; max-width:90vw; font-size:clamp(1.2rem,5vw,2rem); } }
 @media (prefers-reduced-motion:reduce) { #game-container.frenzy-active #frenzy-banner { animation:none; } }
 @media (prefers-reduced-motion:reduce) { #power-visual, #game-over.grand-prize { animation:none !important; } }
+/* Photo cue and the six distinct power medals. Keep overlays out of the playfield. */
+#photo-snapshot { position:absolute; z-index:7; top:19%; right:3%; padding:10px 15px; border:1px solid #fff1ba; border-radius:12px; background:#143f56e8; color:#fff3c8; font-size:clamp(.8rem,1.4vw,1.15rem); font-weight:900; letter-spacing:.09em; box-shadow:0 0 22px #fff4c599; opacity:0; pointer-events:none; }
+#photo-snapshot.visible { animation:photo-snapshot-cue 1.35s ease-out forwards; }
+@keyframes photo-snapshot-cue { 0% { opacity:0; transform:translateY(-10px) scale(.88); } 14%,60% { opacity:1; transform:translateY(0) scale(1); } 100% { opacity:0; transform:translateY(-10px) scale(1); } }
+#game-container.curse-active #power-visual { opacity:.58; background:radial-gradient(ellipse at center,transparent 48%,#78364c66 100%); }
+#game-container.curse-active #power-banner { background:#69314cef; border-color:#ffb9c1; box-shadow:0 0 38px #e3556f; }
+#power-banner { max-width:90vw; white-space:normal; text-align:center; }
+.rules-secondary { grid-template-columns:1fr; gap:10px; }
+.rules-negative { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.rules-powers { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.rules-secondary .rules-card { min-height:90px; }
+.rules-secondary .rules-preview { width:74px; height:74px; }
+@media (max-width:900px) { .rules-powers { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:700px) { .rules-negative,.rules-powers { grid-template-columns:repeat(2,minmax(0,1fr)); } #photo-snapshot { top:18%; right:8px; } }
 /* Keep a souvenir card at photo size when the gallery contains only one entry. */
 #gallery-photos figure { flex:0 1 280px; max-width:min(22vw,280px); }
 @media (max-width:700px) { #gallery-photos figure { max-width:43vw; } }

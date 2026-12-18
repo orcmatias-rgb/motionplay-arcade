@@ -1,12 +1,14 @@
 // The rules use the same object definitions and art as the game, so their values stay current.
 const RulesGuide = (() => {
-    const fallbacks = ['🎁', '🔵', '🍬', '⭐', '🔔', '🎁', '⚫', '🌿', '❄', '🎅', '🦌', '⚡'];
+    const fallbacks = ['🎁', '🔵', '🍬', '⭐', '🔔', '🎁', '⚫', '🌿', '❄', '🎅', '🦌', '⚡', '🌟', '🌘'];
     const enemyImages = { 6: 'coal-premium.png', 7: 'don-musgo.png' };
     const powerDetails = {
         slow: () => `Objetos lentos · ${MotionPlayConfig.slowSeconds} s`,
         santa: () => 'Rescata los regalos visibles',
         rudolph: () => `Puntos x2 · ${MotionPlayConfig.rudolphSeconds} s`,
-        speed: () => `Más lanzamientos · ${MotionPlayConfig.speedSeconds} s`
+        speed: () => `Más lanzamientos · ${MotionPlayConfig.speedSeconds} s`,
+        guardian: () => 'Elimina enemigos visibles · 0 pts',
+        curse: () => `Solo enemigos · ${MotionPlayConfig.curseSeconds} s · 0 pts`
     };
 
     function createCard(type, index) {

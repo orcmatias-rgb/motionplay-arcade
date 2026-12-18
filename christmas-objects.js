@@ -150,6 +150,8 @@ const ChristmasObjects = (() => {
         cylinder(g, radius, radius, .54, core, 0, 0, 0, 20).rotation.x = Math.PI / 2;
         torus(g, radius, .16, rim, 0, 0, .34);
         torus(g, radius * .79, .04, paleGold, 0, 0, .34);
+        gem(g, 0, radius * .94, .48, bright, .1);
+        gem(g, 0, -radius * .94, .48, silver, .08);
         return g;
     }
     function slowPower() {
@@ -198,6 +200,26 @@ const ChristmasObjects = (() => {
         for (const side of [-1, 1]) { gem(g, side * .93, side * .53, .51, bright, .13); gem(g, side * .88, -side * .49, .51, paleGold, .08); }
         return g;
     }
+    function guardianPower() {
+        const g = medallion(pine, gold);
+        raisedStar(g, 0, 0, .47, .83, bright);
+        for (const side of [-1, 1]) {
+            gem(g, side * .94, .63, .48, paleGold, .12);
+            gem(g, side * .94, -.63, .48, silver, .1);
+        }
+        return g;
+    }
+    function musgoCurse() {
+        const g = medallion(dark, ruby);
+        raisedStar(g, 0, .02, .46, .78, pine);
+        gem(g, 0, .03, .68, ruby, .29);
+        for (const side of [-1, 1]) {
+            const thorn = add(g, new THREE.ConeGeometry(.17, .54, 6), dark, side * .96, .7, .38);
+            thorn.rotation.z = side * .5;
+            gem(g, side * .7, -.7, .48, ruby, .11);
+        }
+        return g;
+    }
     const types = [
         { name:'Regalo', points:15, color:0xcf3344, make:()=>gift() },
         { name:'Esfera', points:8, color:0x4c98d1, make:ornament },
@@ -210,7 +232,9 @@ const ChristmasObjects = (() => {
         { name:'Tiempo lento', points:0, color:0x9ceaff, make:slowPower, power:'slow' },
         { name:'Santa al rescate', points:0, color:0xffd780, make:santaPower, power:'santa' },
         { name:'Rudolph', points:0, color:0xff626e, make:rudolphPower, power:'rudolph' },
-        { name:'Velocidad x2', points:0, color:0x89dbff, make:speedPower, power:'speed' }
+        { name:'Velocidad x2', points:0, color:0x89dbff, make:speedPower, power:'speed' },
+        { name:'Estrella guardiana', points:0, color:0xffe391, make:guardianPower, power:'guardian' },
+        { name:'Eclipse de Musgo', points:0, color:0x9b405b, make:musgoCurse, power:'curse', negative:true }
     ];
     // Clones keep the same geometry and materials. Extrusions are built once per type,
     // including the models used by the rules screen, instead of on every launch.

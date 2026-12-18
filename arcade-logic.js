@@ -38,14 +38,21 @@ const ArcadeLogic = (() => {
         return { x: startX, y: spawnY, vx: (apexX - startX) / (vy / gravity), vy, apexY, apexX };
     }
 
-    function chooseObjectIndex(config, random = Math.random) {
+    function motionScale(now, slowUntil, recoveryMs = 600) {
+        if (now < slowUntil) return .3;
+        if (slowUntil > 0 && now < slowUntil + recoveryMs) return .3 + .7 * (now - slowUntil) / recoveryMs;
+        return 1;
+    }
+
+    function chooseObjectIndex(config, random = Math.random, negativeOnly = false) {
+        if (negativeOnly) return random() < config.donMusgoShare ? 7 : 6;
         const roll = random();
         if (roll < config.negativeChance) return random() < config.donMusgoShare ? 7 : 6;
-        if (roll < config.negativeChance + config.powerChance) return 8 + Math.floor(random() * 4);
+        if (roll < config.negativeChance + config.powerChance) return 8 + Math.floor(random() * 6);
         return Math.floor(random() * 6);
     }
 
-    return { durationMs, secondsRemaining, frenzyPhase, segmentDistance, launch, chooseObjectIndex };
+    return { durationMs, secondsRemaining, frenzyPhase, segmentDistance, launch, chooseObjectIndex, motionScale };
 })();
 
 if (typeof module !== 'undefined') module.exports = ArcadeLogic;

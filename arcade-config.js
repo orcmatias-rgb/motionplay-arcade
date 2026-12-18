@@ -13,7 +13,10 @@ const MotionPlayConfig = Object.freeze({
     negativeChance: 0.16,
     donMusgoShare: 0.4,
     powerChance: 0.08,
-    slowSeconds: 4,
+    slowSeconds: 3,
+    slowRecoveryMs: 600,
+    curseSeconds: 2,
+    photoCountdownSeconds: 5,
     speedSeconds: 6,
     rudolphSeconds: 8,
     // Set prize thresholds for the event; null disables that prize announcement.

@@ -107,8 +107,19 @@ const ArcadeAudio = (() => {
         notes.forEach((note, index) => voice(note, kind === 'start' ? .28 : .18, 'triangle', .09, index * .085, note * 1.05));
     }
     function activate(kind) {
-        const sequence = kind === 'slow' ? [1100, 760, 440] : kind === 'speed' ? [500, 760, 1140, 1700] : kind === 'santa' ? [660, 880, 990, 1320] : [520, 780, 1040, 1560];
-        sequence.forEach((note, i) => voice(note, kind === 'slow' ? .45 : .22, kind === 'speed' ? 'triangle' : 'sine', .115, i * .08, kind === 'slow' ? note * .55 : note * 1.12));
+        const cues = {
+            slow: { notes:[1100, 760, 440], wave:'sine', duration:.38, glide:.55 },
+            santa: { notes:[660, 880, 990, 1320], wave:'triangle', duration:.24, glide:1.12 },
+            rudolph: { notes:[523, 784, 1047, 1568], wave:'sine', duration:.19, glide:1.24 },
+            speed: { notes:[500, 760, 1140, 1700], wave:'triangle', duration:.18, glide:1.35 },
+            guardian: { notes:[698, 1047, 1397, 2093], wave:'sine', duration:.32, glide:1.08 },
+            curse: { notes:[740, 523, 370, 185], wave:'sawtooth', duration:.31, glide:.68 }
+        };
+        const cue = cues[kind];
+        if (!cue) return;
+        cue.notes.forEach((note, i) => voice(note, cue.duration, cue.wave, kind === 'curse' ? .09 : .115, i * .08, note * cue.glide));
+        if (kind === 'guardian') voice(2093, .48, 'sine', .07, .3, 2637);
+        if (kind === 'curse') voice(95, .5, 'triangle', .11, .08, 45);
     }
     function combo(count) {
         [0, 4, 7, 12].forEach((step, i) => voice(hz(72 + step + Math.min(5, Math.floor(count / 5))), .2, 'sine', .08, i * .055));

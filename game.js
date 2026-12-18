@@ -32,6 +32,7 @@ const gameState = {
     slowUntil: 0,
     speedUntil: 0,
     rudolphUntil: 0,
+    curseUntil: 0,
     combo: 0,
     lastHitTime: 0,
     powerMessageUntil: 0,
@@ -64,6 +65,7 @@ const posedPhotoFrame = document.getElementById('posed-photo-frame');
 const photoStage = document.getElementById('photo-stage');
 const photoStageCount = document.getElementById('photo-stage-count');
 const photoStageHint = document.getElementById('photo-stage-hint');
+const photoSnapshot = document.getElementById('photo-snapshot');
 const startScreen = document.getElementById('start-screen');
 const startButton = document.getElementById('start-button');
 const gameOverScreen = document.getElementById('game-over');
@@ -446,7 +448,7 @@ function spawnObject() {
 
 function spawnFruit() {
     const choices = ChristmasObjects.types;
-    const objectType = choices[ArcadeLogic.chooseObjectIndex(MotionPlayConfig)];
+    const objectType = choices[ArcadeLogic.chooseObjectIndex(MotionPlayConfig, Math.random, performance.now() < gameState.curseUntil)];
     const fruit = objectType.make();
     const launch = ArcadeLogic.launch(visibleGameSize());
     fruit.position.x = launch.x;
@@ -571,7 +573,8 @@ function sliceFruit(fruit) {
     createFruitExplosion(fruit);
     if (fruit.type.power) {
         triggerPower(fruit.type.power);
-        showImpact(fruit, false);
+        if (fruit.type.negative) gameState.combo = 0;
+        showImpact(fruit, !!fruit.type.negative);
         removeGameObject(fruit.mesh);
         return;
     }
@@ -632,6 +635,20 @@ function triggerPower(kind) {
     } else if (kind === 'speed') {
         gameState.speedUntil = now + MotionPlayConfig.speedSeconds * 1000;
         gameState.powerMessage = '⚡ VELOCIDAD X2';
+    } else if (kind === 'guardian') {
+        let removed = 0;
+        gameState.fruits.forEach(object => {
+            if (object.sliced || !['coal', 'musgo'].includes(object.type.kind)) return;
+            object.sliced = true;
+            createFruitExplosion(object);
+            removeGameObject(object.mesh);
+            removed++;
+        });
+        gameState.powerMessage = `✦ ESTRELLA GUARDIANA · ${removed} ENEMIGOS FUERA`;
+    } else if (kind === 'curse') {
+        gameState.curseUntil = now + MotionPlayConfig.curseSeconds * 1000;
+        gameState.combo = 0;
+        gameState.powerMessage = '⚠ ECLIPSE DE MUSGO · ¡SOLO ENEMIGOS!';
     }
     gameState.powerMessageUntil = now + 2200;
     ArcadeAudio.power(kind);
@@ -646,14 +663,17 @@ function updatePowerBanner(now) {
     const slow = now < gameState.slowUntil;
     const bonus = now < gameState.rudolphUntil;
     const speed = now < gameState.speedUntil;
+    const curse = now < gameState.curseUntil;
     const container = document.getElementById('game-container');
     container.classList.toggle('slow-active', slow);
     container.classList.toggle('speed-active', speed);
     container.classList.toggle('double-active', bonus);
+    container.classList.toggle('curse-active', curse);
     const powers = [];
     if (slow) powers.push(`❄ TIEMPO LENTO ${Math.ceil((gameState.slowUntil - now) / 1000)}s`);
     if (speed) powers.push(`⚡ VELOCIDAD X2 ${Math.ceil((gameState.speedUntil - now) / 1000)}s`);
     if (bonus) powers.push(`✦ PUNTOS X2 ${Math.ceil((gameState.rudolphUntil - now) / 1000)}s`);
+    if (curse) powers.push(`⚠ SOLO ENEMIGOS ${Math.ceil((gameState.curseUntil - now) / 1000)}s`);
     if (!powers.length && gameState.hadTimedPower) {
         gameState.powerMessage = 'PODER FINALIZADO';
         gameState.powerMessageUntil = now + 1000;
@@ -785,6 +805,10 @@ function captureSpontaneousPhoto() {
     if (image) {
         gameState.spontaneousPhoto = image;
         gameState.photoCaptured = true;
+        ArcadeAudio.photoShutter();
+        photoSnapshot.classList.remove('visible');
+        void photoSnapshot.offsetWidth;
+        photoSnapshot.classList.add('visible');
     }
 }
 
@@ -811,7 +835,8 @@ function gameLoop(timestamp) {
         if (!gameState.photoCaptured && timestamp >= gameState.captureTime) captureSpontaneousPhoto();
         // Spawn new objects periodically
         const frenzyActive = gameState.frenzyPhase === 'mid' || gameState.frenzyPhase === 'final';
-        const interval = gameState.spawnInterval * (timestamp < gameState.speedUntil ? .55 : 1) / (frenzyActive ? MotionPlayConfig.frenzySpawnMultiplier : 1);
+        const motionScale = ArcadeLogic.motionScale(timestamp, gameState.slowUntil, MotionPlayConfig.slowRecoveryMs);
+        const interval = gameState.spawnInterval * (timestamp < gameState.speedUntil ? .55 : 1) / (frenzyActive ? MotionPlayConfig.frenzySpawnMultiplier : 1) / motionScale;
         let sectionStart = profileEnabled ? performance.now() : 0;
         if (timestamp - gameState.lastSpawnTime > interval) {
             if (gameState.fruits.filter(fruit => !fruit.sliced).length < MotionPlayConfig.frenzyMaxObjects) spawnObject();
@@ -822,7 +847,7 @@ function gameLoop(timestamp) {
         }
         if (profileEnabled) { profile.spawnMs += performance.now() - sectionStart; sectionStart = performance.now(); }
         
-        updateObjects(deltaTime * (timestamp < gameState.slowUntil ? .3 : 1));
+        updateObjects(deltaTime * motionScale);
         updateParticles(deltaTime);
         if (profileEnabled) { profile.updateMs += performance.now() - sectionStart; sectionStart = performance.now(); }
         checkCollisions();
@@ -868,6 +893,7 @@ function startGame() {
     clearInterval(gameState.galleryPhotoRotation);
     clearInterval(gameState.photoCountdownTimer);
     photoStage.hidden = true;
+    photoSnapshot.classList.remove('visible');
     document.getElementById('game-container').classList.remove('photo-phase');
     finalPhotoElement.removeAttribute('src');
     finalPhotoFrame.hidden = true;
@@ -916,6 +942,7 @@ function beginGame() {
     gameState.slowUntil = 0;
     gameState.speedUntil = 0;
     gameState.rudolphUntil = 0;
+    gameState.curseUntil = 0;
     gameState.combo = 0;
     gameState.lastHitTime = 0;
     gameState.powerMessageUntil = 0;
@@ -962,7 +989,7 @@ function endGame() {
     stopBackdropRotation();
     clearVisitors();
     if (!gameState.photoCaptured) captureSpontaneousPhoto();
-    document.getElementById('game-container').classList.remove('slow-active', 'speed-active', 'double-active');
+    document.getElementById('game-container').classList.remove('slow-active', 'speed-active', 'double-active', 'curse-active');
     powerTimers.textContent = '';
     powerTimers.classList.remove('visible');
     gameState.isPhotoPhase = true;
@@ -971,7 +998,7 @@ function endGame() {
         ? 'Mira a la cámara y sonríe'
         : 'Cámara no disponible; mostraremos tu puntaje igualmente';
     document.getElementById('game-container').classList.add('photo-phase');
-    let count = 3;
+    let count = MotionPlayConfig.photoCountdownSeconds;
     photoStageCount.textContent = String(count);
     photoStageCount.classList.remove('tick');
     void photoStageCount.offsetWidth;

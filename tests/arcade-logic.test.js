@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { secondsRemaining, frenzyPhase, segmentDistance, launch } = require('../arcade-logic.js');
+const { secondsRemaining, frenzyPhase, segmentDistance, launch, motionScale } = require('../arcade-logic.js');
 const config = require('../arcade-config.js');
 
 test('la partida dura 90 segundos y los frenesíes respetan sus ventanas', () => {
@@ -40,8 +40,20 @@ test('selección de enemigos y poderes respeta los rangos configurados', () => {
     const sequence = values => { let i = 0; return () => values[i++]; };
     assert.equal(chooseObjectIndex(config, sequence([.1, .2])), 7);
     assert.equal(chooseObjectIndex(config, sequence([.1, .8])), 6);
-    assert.equal(chooseObjectIndex(config, sequence([.2, .99])), 11);
+    assert.equal(chooseObjectIndex(config, sequence([.2, .99])), 13);
     assert.equal(chooseObjectIndex(config, sequence([.2, 0])), 8);
     assert.equal(chooseObjectIndex(config, sequence([.25, .5])), 3);
     assert.equal(chooseObjectIndex(config, sequence([.8, .5])), 3);
+    assert.equal(chooseObjectIndex(config, sequence([.1]), true), 7);
+    assert.equal(chooseObjectIndex(config, sequence([.9]), true), 6);
+});
+
+test('cámara lenta dura tres segundos y recupera la velocidad sin salto', () => {
+    const end = 3000;
+    assert.equal(config.slowSeconds, 3);
+    assert.equal(motionScale(end - 1, end), .3);
+    assert.equal(motionScale(end, end), .3);
+    assert.ok(Math.abs(motionScale(end + config.slowRecoveryMs / 2, end, config.slowRecoveryMs) - .65) < 1e-9);
+    assert.equal(motionScale(end + config.slowRecoveryMs, end, config.slowRecoveryMs), 1);
+    assert.equal(motionScale(2000, 0), 1);
 });
