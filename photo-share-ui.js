@@ -6,15 +6,12 @@
     const spinner = document.getElementById('photo-share-spinner');
     const qrBox = document.getElementById('photo-share-qr');
     const expiry = document.getElementById('photo-share-expiry');
-    const loginForm = document.getElementById('photo-operator-login');
     let current = null;
     let generation = 0;
 
     function close() {
         generation++;
         modal.hidden = true;
-        loginForm.hidden = true;
-        loginForm.reset();
         current = null;
     }
 
@@ -32,7 +29,6 @@
             return;
         }
         const requestGeneration = ++generation;
-        loginForm.hidden = true;
         status.classList.remove('error');
         status.textContent = 'Preparando tu fotografía de forma segura…';
         spinner.hidden = false;
@@ -79,12 +75,6 @@
             status.textContent = 'La transferencia al celular estará disponible cuando se conecte el almacenamiento privado. Puedes descargar la foto aquí mismo.';
             return;
         }
-        if (!PhotoShareClient.signedIn()) {
-            status.textContent = 'El encargado debe iniciar sesión para preparar el código QR.';
-            loginForm.hidden = false;
-            loginForm.elements.email.focus();
-            return;
-        }
         void prepareQr();
     }
 
@@ -95,17 +85,4 @@
     closeButton.addEventListener('click', close);
     modal.addEventListener('click', event => { if (event.target === modal) close(); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) close(); });
-    loginForm.addEventListener('submit', async event => {
-        event.preventDefault();
-        status.textContent = 'Comprobando acceso del encargado…';
-        spinner.hidden = false;
-        try {
-            await PhotoShareClient.login(loginForm.elements.email.value, loginForm.elements.password.value);
-            loginForm.reset();
-            if (!modal.hidden) await prepareQr();
-        } catch (error) {
-            showError(error);
-            loginForm.hidden = false;
-        }
-    });
 })();

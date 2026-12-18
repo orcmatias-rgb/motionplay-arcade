@@ -44,11 +44,11 @@ async function sha256(value: string) {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))));
 }
 
-async function tokenFor(userId: string, requestId: string) {
+async function tokenFor(requestId: string) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(hmacSecret),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key,
-    new TextEncoder().encode(`${userId}:${requestId}`)));
+    new TextEncoder().encode(`public:${requestId}`)));
   return btoa(String.fromCharCode(...signature)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
@@ -89,6 +89,10 @@ async function takeRate(key: string, max: number, seconds: number) {
   return data === true;
 }
 
+function clientAddress(req: Request) {
+  return req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+}
+
 function validPhoto(bytes: Uint8Array, type: string) {
   if (type === 'image/jpeg') return bytes.length >= 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
   if (type === 'image/png') return bytes.length >= 8 &&
@@ -96,15 +100,36 @@ function validPhoto(bytes: Uint8Array, type: string) {
   return false;
 }
 
+async function limitedFormData(req: Request) {
+  if (!req.body) return undefined;
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    length += value.length;
+    if (length > maxBytes + 16384) { await reader.cancel(); return null; }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.length; }
+  return new Response(body, { headers: { 'content-type': req.headers.get('content-type') || '' } }).formData();
+}
+
 async function upload(req: Request) {
-  const user = await operator(req);
-  if (!user) return fail(req, 'Acceso de operador requerido.', 401);
+  if (req.headers.get('origin') !== allowedOrigin) return fail(req, 'Origen no permitido.', 403);
   const prefs = await settings();
   if (!prefs.qr_enabled) return fail(req, 'La transferencia por QR está desactivada.', 403);
-  if (!await takeRate(`upload:${user.id}`, 30, 3600)) return fail(req, 'Se alcanzó el límite de subidas. Intenta más tarde.', 429);
+  const ipHash = await sha256(clientAddress(req));
+  if (!await takeRate(`upload-minute:${ipHash}`, 12, 60)) return fail(req, 'Demasiadas solicitudes de QR. Intenta en un minuto.', 429);
   const contentLength = Number(req.headers.get('content-length') || 0);
   if (contentLength > maxBytes + 16384) return fail(req, 'La foto supera el tamaño permitido.', 413);
-  const form = await req.formData();
+  if (!req.headers.get('content-type')?.startsWith('multipart/form-data;')) return fail(req, 'Formulario de fotografía inválido.', 400);
+  const form = await limitedFormData(req).catch(() => undefined);
+  if (form === null) return fail(req, 'La foto supera el tamaño permitido.', 413);
+  if (!form) return fail(req, 'Formulario de fotografía inválido.', 400);
   const file = form.get('photo');
   const requestId = String(form.get('requestId') || '');
   const score = Number(form.get('score'));
@@ -117,13 +142,24 @@ async function upload(req: Request) {
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!validPhoto(bytes, file.type)) return fail(req, 'Formato de fotografía inválido.', 400);
-  const token = await tokenFor(user.id, requestId);
+  const token = await tokenFor(requestId);
   const { data: existing, error: existingError } = await admin.from('photo_shares')
-    .select('expires_at').eq('operator_id', user.id).eq('request_id', requestId).maybeSingle();
+    .select('expires_at,token_hash').eq('request_id', requestId).maybeSingle();
   if (existingError) throw existingError;
   if (existing) {
+    if (existing.token_hash !== await sha256(token)) return fail(req, 'Identificador de foto ya utilizado.', 409);
     if (Date.parse(existing.expires_at) <= Date.now()) return fail(req, 'El enlace anterior ya venció. Genera uno nuevo.', 410);
     return json(req, { url: shareUrl(token), expiresAt: existing.expires_at, reused: true });
+  }
+  if (!await takeRate(`upload-hour:${ipHash}`, 180, 3600) ||
+      !await takeRate('upload-global-hour', 500, 3600) ||
+      !await takeRate('upload-global-day', 1800, 86400)) {
+    return fail(req, 'Se alcanzó el límite temporal de fotografías. Intenta más tarde.', 429);
+  }
+  const { data: usage, error: usageError } = await admin.rpc('photo_usage');
+  if (usageError) throw usageError;
+  if (Number(usage.bytes) + bytes.length > 500 * 1024 * 1024) {
+    return fail(req, 'El almacenamiento de fotografías está lleno. Avisa al encargado.', 507);
   }
   const path = `${crypto.randomUUID()}.${file.type === 'image/png' ? 'png' : 'jpg'}`;
   const expiresAt = new Date(Date.now() + prefs.retention_hours * 3600000).toISOString();
@@ -132,12 +168,12 @@ async function upload(req: Request) {
   });
   if (storageError) throw storageError;
   const { error: insertError } = await admin.from('photo_shares').insert({
-    operator_id: user.id, request_id: requestId, token_hash: await sha256(token),
+    operator_id: null, request_id: requestId, token_hash: await sha256(token),
     object_path: path, score, award, byte_size: bytes.length, expires_at: expiresAt
   });
   if (insertError) {
     await admin.storage.from(bucket).remove([path]);
-    // A retry may race the first request. The caller retries with the same requestId.
+    // A retry may race the first request. The caller reuses the same requestId.
     throw insertError;
   }
   return json(req, { url: shareUrl(token), expiresAt, reused: false }, 201);
@@ -147,7 +183,7 @@ async function resolvePhoto(req: Request) {
   const body = await req.json().catch(() => ({}));
   const token = typeof body.token === 'string' ? body.token : '';
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return fail(req, 'Este recuerdo no está disponible o ya venció.', 404);
-  const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+  const ip = clientAddress(req);
   if (!await takeRate(`resolve-ip:${await sha256(ip)}`, 120, 60) ||
       !await takeRate(`resolve-token:${await sha256(token)}`, 60, 60)) {
     return fail(req, 'Demasiadas solicitudes. Intenta más tarde.', 429);
@@ -248,6 +284,10 @@ Deno.serve(async req => {
   try {
     if (action === 'upload' && req.method === 'POST') return await upload(req);
     if (action === 'resolve' && req.method === 'POST') return await resolvePhoto(req);
+    if (action === 'public-config' && req.method === 'GET') {
+      const prefs = await settings();
+      return json(req, { qrEnabled: prefs.qr_enabled, jpegQuality: prefs.jpeg_quality });
+    }
     if (action === 'cleanup' && req.method === 'POST') return await cleanup(req);
     return await adminRoute(req, action);
   } catch (error) {

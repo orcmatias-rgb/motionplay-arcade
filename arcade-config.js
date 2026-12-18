@@ -1,7 +1,11 @@
 // Change these values for the event; no build step is required.
 const MotionPlayConfig = Object.freeze({
-    durationSeconds: 120,
-    backdropIntervalSeconds: 20,
+    durationSeconds: 90,
+    frenzySeconds: 10,
+    frenzyWarningSeconds: 2.5,
+    frenzySpawnMultiplier: 3,
+    frenzyMaxObjects: 18,
+    backdropIntervalSeconds: 15,
     coalPenalty: 20,
     donMusgoPenalty: 100,
     spawnIntervalMs: 1250,

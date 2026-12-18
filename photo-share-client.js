@@ -7,6 +7,7 @@ const PhotoShareClient = (() => {
     let session = null;
     const uploadCache = new Map();
     const requestIds = new Map();
+    let publicConfig = null;
     try { session = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch (_) { /* private mode */ }
 
     function configured() {
@@ -101,13 +102,14 @@ const PhotoShareClient = (() => {
         const hash = await fingerprint(image, score, award);
         const cached = uploadCache.get(hash);
         if (cached && Date.parse(cached.expiresAt) > Date.now() + 60000) return cached;
+        if (cached) { uploadCache.delete(hash); requestIds.delete(hash); }
         if (!requestIds.has(hash)) {
             const random = crypto.getRandomValues(new Uint8Array(32));
             requestIds.set(hash, Array.from(random, byte => byte.toString(16).padStart(2, '0')).join(''));
         }
-        const stats = await call('stats', { auth: true });
-        if (!stats.settings.qr_enabled) throw new Error('La transferencia por QR está desactivada.');
-        const photo = await compress(image, Number(stats.settings.jpeg_quality) || .82);
+        publicConfig ||= await call('public-config');
+        if (!publicConfig.qrEnabled) throw new Error('La transferencia por QR está desactivada.');
+        const photo = await compress(image, Number(publicConfig.jpegQuality) || .82);
         const form = new FormData();
         form.append('photo', photo, 'recuerdo.jpg');
         form.append('score', String(score));
@@ -116,7 +118,7 @@ const PhotoShareClient = (() => {
         let result;
         for (let attempt = 0; attempt < 2; attempt++) {
             try {
-                result = await call('upload', { method: 'POST', auth: true, body: form });
+                result = await call('upload', { method: 'POST', body: form });
                 break;
             } catch (error) {
                 if (attempt || error.status && error.status < 500) throw error;

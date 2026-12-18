@@ -99,6 +99,15 @@ button { font: inherit; cursor: pointer; }
 /* Power identity and music controls. Animations use CSS so the camera loop stays light. */
 #sound-button { position:absolute; z-index:10; left:28px; bottom:42px; border:1px solid #f5d88e; border-radius:999px; padding:8px 14px; background:#103e4bdc; color:#ffe7a6; font-size:.7rem; font-weight:900; letter-spacing:.08em; box-shadow:0 5px 18px #082d3b80; }
 #sound-button[aria-pressed="true"] { background:#28634fdd; }
+#fullscreen-button { position:absolute; z-index:9; left:28px; bottom:88px; width:34px; height:34px; border:1px solid #f5d88e96; border-radius:10px; background:#103e4bb0; color:#fff0c8; font-size:1.35rem; line-height:1; opacity:.72; box-shadow:0 3px 12px #082d3b55; }
+#fullscreen-button:hover,#fullscreen-button:focus-visible { opacity:1; background:#1c646b; outline:2px solid #fff0c8; }
+#frenzy-banner { position:absolute; z-index:7; top:22%; left:50%; max-width:80vw; padding:8px 18px; color:#fff4bb; font-size:clamp(1.3rem,3.3vw,3rem); font-weight:900; letter-spacing:.06em; line-height:1.15; text-align:center; text-shadow:0 3px 0 #b4444f,0 6px 12px #092b38,0 0 20px #ffe59e; opacity:0; transform:translate(-50%,-15%) scale(.92); transition:opacity .3s,transform .3s; pointer-events:none; }
+#frenzy-banner.visible { opacity:1; transform:translate(-50%,0) scale(1); }
+#frenzy-banner.warning { color:#fff9df; }
+#game-container.frenzy-active #info-container { border-color:#fff5b9; box-shadow:0 0 25px #ffd470ba,0 8px 25px #092b3288; }
+#game-container.frenzy-active #frenzy-banner { animation:frenzy-pulse 1s ease-in-out infinite alternate; }
+#game-container.frenzy-warning #visitor-message { opacity:0; }
+@keyframes frenzy-pulse { to { filter:brightness(1.25); text-shadow:0 3px 0 #b4444f,0 6px 12px #092b38,0 0 35px #fff2ba; } }
 #power-timers { position:absolute; z-index:6; top:24%; left:50%; transform:translateX(-50%); padding:10px 18px; border:1px solid #fff1c5; border-radius:16px; background:#0c3950df; color:#fff7dd; font-size:clamp(.8rem, 1.6vw, 1.2rem); font-weight:900; letter-spacing:.1em; text-align:center; opacity:0; transition:opacity .3s; white-space:nowrap; pointer-events:none; }
 #power-timers.visible { opacity:1; }
 #power-visual { position:absolute; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity .45s; }
@@ -120,6 +129,8 @@ button { font: inherit; cursor: pointer; }
 @keyframes gold-pulse { to { opacity:1; filter:brightness(1.5); } }
 @keyframes grand-glow { to { box-shadow:inset 0 0 100px #ffd85e82; } }
 @media (max-width:700px) { #sound-button { left:8px; bottom:43px; font-size:.55rem; padding:6px 8px; } #power-timers { top:21%; max-width:90vw; white-space:normal; font-size:.7rem; } }
+@media (max-width:700px) { #fullscreen-button { left:8px; bottom:82px; width:30px; height:30px; font-size:1.1rem; } #frenzy-banner { top:25%; max-width:90vw; font-size:clamp(1.2rem,5vw,2rem); } }
+@media (prefers-reduced-motion:reduce) { #game-container.frenzy-active #frenzy-banner { animation:none; } }
 @media (prefers-reduced-motion:reduce) { #power-visual, #game-over.grand-prize { animation:none !important; } }
 /* Keep a souvenir card at photo size when the gallery contains only one entry. */
 #gallery-photos figure { flex:0 1 280px; max-width:min(22vw,280px); }
@@ -269,10 +280,6 @@ button { font: inherit; cursor: pointer; }
 .photo-share-qr canvas,.photo-share-qr img { display:block; width:min(65vw,340px) !important; height:min(65vw,340px) !important; image-rendering:pixelated; }
 .photo-share-spinner { width:50px; height:50px; border:5px solid #ffe5a077; border-top-color:#fff; border-radius:50%; animation:qr-spin .8s linear infinite; }
 @keyframes qr-spin { to { transform:rotate(360deg); } }
-#photo-operator-login { width:min(100%,370px); display:flex; flex-direction:column; gap:10px; padding:10px; }
-#photo-operator-login label { display:flex; flex-direction:column; gap:4px; text-align:left; color:#fff2cf; font-weight:800; }
-#photo-operator-login input { padding:10px; border:1px solid #ffe2a1; border-radius:8px; background:#f8f7ef; color:#112c3c; font:inherit; }
-#photo-operator-login button { margin-top:5px; padding:11px; border:2px solid #fff1c5; border-radius:999px; background:#ba344a; color:white; font-weight:900; }
 @media (max-width:700px) { .final-photo-frame { padding-bottom:64px; } .final-photo-frame figcaption { bottom:38px; } .final-photo-frame .photo-share-button { right:5px; bottom:5px; padding:3px 5px; min-height:24px; font-size:.48rem; } .final-photo-frame .photo-download { left:5px; bottom:5px; } #photo-admin-link { font-size:.52rem; } }
 @media (prefers-reduced-motion:reduce) { .photo-share-button,.photo-share-spinner { animation:none; } }
 @media (prefers-reduced-motion:reduce) { .rules-host img { animation:none; } }

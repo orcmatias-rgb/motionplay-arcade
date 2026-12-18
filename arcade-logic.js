@@ -1,10 +1,23 @@
 // Pure gameplay calculations shared by the browser and lightweight checks.
 const ArcadeLogic = (() => {
     const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-    const durationMs = 120000;
+    const durationMs = 90000;
 
     function secondsRemaining(startTime, now, lengthMs = durationMs) {
         return Math.max(0, Math.ceil((lengthMs - (now - startTime)) / 1000));
+    }
+
+    function frenzyPhase(startTime, now, config) {
+        const elapsed = now - startTime;
+        const duration = config.durationSeconds * 1000;
+        const frenzy = config.frenzySeconds * 1000;
+        const warning = config.frenzyWarningSeconds * 1000;
+        const midpoint = duration / 2;
+        if (elapsed >= duration - frenzy && elapsed < duration) return 'final';
+        if (elapsed >= duration - frenzy - warning && elapsed < duration - frenzy) return 'warning-final';
+        if (elapsed >= midpoint && elapsed < midpoint + frenzy) return 'mid';
+        if (elapsed >= midpoint - warning && elapsed < midpoint) return 'warning-mid';
+        return '';
     }
 
     function segmentDistance(point, start, end) {
@@ -32,7 +45,7 @@ const ArcadeLogic = (() => {
         return Math.floor(random() * 6);
     }
 
-    return { durationMs, secondsRemaining, segmentDistance, launch, chooseObjectIndex };
+    return { durationMs, secondsRemaining, frenzyPhase, segmentDistance, launch, chooseObjectIndex };
 })();
 
 if (typeof module !== 'undefined') module.exports = ArcadeLogic;

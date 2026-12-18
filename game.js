@@ -41,6 +41,7 @@ const gameState = {
     // Add frame counter for hand landmark drawing
     frameCount: 0,
     isCountingDown: false,
+    frenzyPhase: '',
 };
 
 // DOM elements
@@ -68,6 +69,9 @@ const loadingScreen = document.getElementById('loading');
 const countdownScreen = document.getElementById('countdown');
 const powerBanner = document.getElementById('power-banner');
 const powerTimers = document.getElementById('power-timers');
+const frenzyBanner = document.getElementById('frenzy-banner');
+const fullscreenButton = document.getElementById('fullscreen-button');
+const gameContainer = document.getElementById('game-container');
 const soundButton = document.getElementById('sound-button');
 const resultAward = document.getElementById('result-award');
 let audioPreference = null;
@@ -307,10 +311,10 @@ function onHandResults(results) {
         
         if (distance > moveThreshold && gameState.isGameActive) {
             createBladeTrail(
-                gameState.fingerTip.x * window.innerWidth,
-                gameState.fingerTip.y * window.innerHeight,
-                gameState.prevFingerTip.x * window.innerWidth,
-                gameState.prevFingerTip.y * window.innerHeight
+                gameState.fingerTip.x * gameContainer.clientWidth,
+                gameState.fingerTip.y * gameContainer.clientHeight,
+                gameState.prevFingerTip.x * gameContainer.clientWidth,
+                gameState.prevFingerTip.y * gameContainer.clientHeight
             );
         }
     } else {
@@ -419,7 +423,7 @@ function createBladeTrail(x1, y1, x2, y2) {
     // Add box shadow for glow effect
     trail.style.boxShadow = `0 0 10px 2px ${randomColor}`;
     
-    document.body.appendChild(trail);
+    gameContainer.appendChild(trail);
     gameState.bladeTrails.push({
         element: trail,
         timestamp: Date.now()
@@ -554,16 +558,17 @@ function updateParticles(deltaTime) {
 function checkCollisions() {
     if (!gameState.handLandmarks || !gameState.prevFingerTip || gameState.checkedHandSample === gameState.handSample) return;
     gameState.checkedHandSample = gameState.handSample;
-    const start = { x: gameState.prevFingerTip.x * window.innerWidth, y: gameState.prevFingerTip.y * window.innerHeight };
-    const end = { x: gameState.fingerTip.x * window.innerWidth, y: gameState.fingerTip.y * window.innerHeight };
+    const width = gameContainer.clientWidth, height = gameContainer.clientHeight;
+    const start = { x: gameState.prevFingerTip.x * width, y: gameState.prevFingerTip.y * height };
+    const end = { x: gameState.fingerTip.x * width, y: gameState.fingerTip.y * height };
     const speed = performance.now() < gameState.speedUntil;
     if (Math.hypot(end.x - start.x, end.y - start.y) < MotionPlayConfig.minimumSwipeDistancePixels * (speed ? .5 : 1)) return;
     const view = visibleGameSize();
     gameState.fruits.forEach(fruit => {
         if (fruit.sliced) return;
         const point = {
-            x: (fruit.mesh.position.x / view.width + .5) * window.innerWidth,
-            y: (.5 - fruit.mesh.position.y / view.height) * window.innerHeight
+            x: (fruit.mesh.position.x / view.width + .5) * width,
+            y: (.5 - fruit.mesh.position.y / view.height) * height
         };
         if (ArcadeLogic.segmentDistance(point, start, end) <= MotionPlayConfig.hitRadiusPixels * (speed ? 1.8 : 1)) sliceFruit(fruit);
     });
@@ -670,7 +675,41 @@ function updatePowerBanner(now) {
     powerTimers.classList.toggle('visible', powers.length > 0);
     powerBanner.textContent = now < gameState.powerMessageUntil ? gameState.powerMessage : '';
     powerBanner.classList.toggle('visible', !!powerBanner.textContent);
-    ArcadeAudio.setState('game', slow ? 'slow' : speed ? 'speed' : '', ArcadeLogic.secondsRemaining(gameState.startTime, now, MotionPlayConfig.durationSeconds * 1000));
+    ArcadeAudio.setState('game', slow ? 'slow' : speed ? 'speed' : '', ArcadeLogic.secondsRemaining(gameState.startTime, now, MotionPlayConfig.durationSeconds * 1000), gameState.frenzyPhase === 'mid' || gameState.frenzyPhase === 'final');
+}
+
+const frenzyLines = [
+    '¡Prepárate! ¡Vienen muchos regalos!',
+    '¡Atento! ¡Se desata la magia navideña!',
+    '¡A cortar! ¡Llega la avalancha de regalos!'
+];
+let lastFrenzyLine = -1;
+
+function updateFrenzy(now) {
+    const phase = ArcadeLogic.frenzyPhase(gameState.startTime, now, MotionPlayConfig);
+    if (phase === gameState.frenzyPhase) return;
+    const previous = gameState.frenzyPhase;
+    gameState.frenzyPhase = phase;
+    const warning = phase.startsWith('warning');
+    const active = phase === 'mid' || phase === 'final';
+    gameContainer.classList.toggle('frenzy-warning', warning);
+    gameContainer.classList.toggle('frenzy-active', active);
+    frenzyBanner.classList.toggle('visible', warning || active);
+    frenzyBanner.classList.toggle('warning', warning);
+    if (phase === 'warning-mid') {
+        lastFrenzyLine = (lastFrenzyLine + 1 + Math.floor(Math.random() * (frenzyLines.length - 1))) % frenzyLines.length;
+        frenzyBanner.textContent = frenzyLines[lastFrenzyLine];
+        ArcadeAudio.frenzy('warning');
+    } else if (phase === 'warning-final') {
+        frenzyBanner.textContent = '¡PREPÁRATE PARA EL FINAL!';
+        ArcadeAudio.frenzy('warning');
+    } else if (active) {
+        frenzyBanner.textContent = phase === 'final' ? '¡FRENESÍ FINAL!' : '¡FRENESÍ NAVIDEÑO!';
+        ArcadeAudio.frenzy('start');
+    } else {
+        frenzyBanner.textContent = '';
+        if (previous === 'mid') ArcadeAudio.frenzy('end');
+    }
 }
 
 function removeGameObject(object) {
@@ -682,7 +721,8 @@ function removeGameObject(object) {
 // Create explosion effect for sliced fruit
 function createFruitExplosion(fruit) {
     const fruitColor = fruit.type.color;
-    const numParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.special ? 22 : 14)) * (performance.now() < gameState.speedUntil ? 1.6 : 1);
+    const requestedParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.special ? 22 : 14)) * (performance.now() < gameState.speedUntil ? 1.6 : 1);
+    const numParticles = Math.min(requestedParticles, Math.max(0, 240 - gameState.particles.length));
     
     for (let i = 0; i < numParticles; i++) {
         // Create small particle geometry
@@ -787,14 +827,17 @@ function gameLoop(timestamp) {
             endGame();
             return;
         }
+        updateFrenzy(timestamp);
         if (!gameState.photoCaptured && timestamp >= gameState.captureTime) captureSpontaneousPhoto();
         // Spawn new objects periodically
-        if (timestamp - gameState.lastSpawnTime > gameState.spawnInterval * (timestamp < gameState.speedUntil ? .55 : 1)) {
-            spawnObject();
+        const frenzyActive = gameState.frenzyPhase === 'mid' || gameState.frenzyPhase === 'final';
+        const interval = gameState.spawnInterval * (timestamp < gameState.speedUntil ? .55 : 1) / (frenzyActive ? MotionPlayConfig.frenzySpawnMultiplier : 1);
+        if (timestamp - gameState.lastSpawnTime > interval) {
+            if (gameState.fruits.filter(fruit => !fruit.sliced).length < MotionPlayConfig.frenzyMaxObjects) spawnObject();
             gameState.lastSpawnTime = timestamp;
             
             // Gradually decrease spawn interval for increased difficulty
-            gameState.spawnInterval = Math.max(MotionPlayConfig.minimumSpawnIntervalMs, gameState.spawnInterval - 12);
+            if (!frenzyActive) gameState.spawnInterval = Math.max(MotionPlayConfig.minimumSpawnIntervalMs, gameState.spawnInterval - 12);
         }
         
         updateObjects(deltaTime * (timestamp < gameState.slowUntil ? .3 : 1));
@@ -880,6 +923,10 @@ function beginGame() {
     gameState.lastHitTime = 0;
     gameState.powerMessageUntil = 0;
     gameState.hadTimedPower = false;
+    gameState.frenzyPhase = '';
+    frenzyBanner.textContent = '';
+    frenzyBanner.className = '';
+    gameContainer.classList.remove('frenzy-active', 'frenzy-warning');
     updatePowerBanner(gameState.startTime);
     
     // Clear any existing objects
@@ -916,6 +963,10 @@ function beginGame() {
 // End the game
 function endGame() {
     gameState.isGameActive = false;
+    gameState.frenzyPhase = '';
+    frenzyBanner.textContent = '';
+    frenzyBanner.className = '';
+    gameContainer.classList.remove('frenzy-active', 'frenzy-warning');
     stopBackdropRotation();
     clearVisitors();
     if (!gameState.photoCaptured) captureSpontaneousPhoto();
@@ -998,6 +1049,10 @@ function showWelcome() {
     clearVisitors();
     clearInterval(gameState.photoCountdownTimer);
     gameState.isPhotoPhase = false;
+    gameState.frenzyPhase = '';
+    frenzyBanner.textContent = '';
+    frenzyBanner.className = '';
+    gameContainer.classList.remove('frenzy-active', 'frenzy-warning');
     photoStage.hidden = true;
     document.getElementById('game-container').classList.remove('photo-phase');
     ArcadeAudio.setState('menu');
@@ -1099,9 +1154,10 @@ function createGalleryCard(photo, place = 0) {
 
 // Handle window resize
 function onWindowResize() {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const width = gameContainer.clientWidth, height = gameContainer.clientHeight;
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(width, height);
     
     // Update hand canvas dimensions
     handCanvas.width = handCanvas.clientWidth;
@@ -1127,6 +1183,19 @@ async function init() {
         catch (error) { console.warn('No se pudo borrar la galería local', error); }
     });
     window.addEventListener('resize', onWindowResize);
+    fullscreenButton.addEventListener('click', async () => {
+        try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await gameContainer.requestFullscreen();
+        } catch (error) { console.warn('No se pudo activar pantalla completa', error); }
+    });
+    document.addEventListener('fullscreenchange', () => {
+        const active = document.fullscreenElement === gameContainer;
+        fullscreenButton.textContent = active ? '⤢' : '⛶';
+        fullscreenButton.setAttribute('aria-label', active ? 'Salir de pantalla completa' : 'Activar pantalla completa');
+        fullscreenButton.title = active ? 'Salir de pantalla completa' : 'Pantalla completa';
+        onWindowResize();
+    });
     
     // Set canvas dimensions
     handCanvas.width = handCanvas.clientWidth;

@@ -1,12 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { secondsRemaining, segmentDistance, launch } = require('../arcade-logic.js');
+const { secondsRemaining, frenzyPhase, segmentDistance, launch } = require('../arcade-logic.js');
+const config = require('../arcade-config.js');
 
-test('la partida dura dos minutos completos', () => {
-    assert.equal(secondsRemaining(1000, 1000), 120);
-    assert.equal(secondsRemaining(1000, 120999), 1);
-    assert.equal(secondsRemaining(1000, 121000), 0);
-    assert.equal(secondsRemaining(1000, 130000), 0);
+test('la partida dura 90 segundos y los frenesíes respetan sus ventanas', () => {
+    assert.equal(secondsRemaining(1000, 1000), 90);
+    assert.equal(secondsRemaining(1000, 90999), 1);
+    assert.equal(secondsRemaining(1000, 91000), 0);
+    assert.equal(frenzyPhase(1000, 43499, config), '');
+    assert.equal(frenzyPhase(1000, 43500, config), 'warning-mid');
+    assert.equal(frenzyPhase(1000, 46000, config), 'mid');
+    assert.equal(frenzyPhase(1000, 55999, config), 'mid');
+    assert.equal(frenzyPhase(1000, 78500, config), 'warning-final');
+    assert.equal(frenzyPhase(1000, 81000, config), 'final');
+    assert.equal(frenzyPhase(1000, 91000, config), '');
 });
 
 test('el corte detecta objetos atravesados entre dos muestras', () => {
@@ -30,7 +37,6 @@ test('trayectorias llegan a alturas variadas y permanecen en el área visible', 
 
 test('selección de enemigos y poderes respeta los rangos configurados', () => {
     const { chooseObjectIndex } = require('../arcade-logic.js');
-    const config = require('../arcade-config.js');
     const sequence = values => { let i = 0; return () => values[i++]; };
     assert.equal(chooseObjectIndex(config, sequence([.1, .2])), 7);
     assert.equal(chooseObjectIndex(config, sequence([.1, .8])), 6);
