@@ -2,11 +2,15 @@
 const ArcadeAudio = (() => {
     let context, master, musicGain, mode = 'menu', power = '', remaining = 90, frenzy = false;
     let beat = 0, nextBeat = 0, timer, tempo = 94, enabled = false;
-    const melody = [76, 76, 76, 0, 76, 76, 76, 0, 76, 79, 72, 74, 76, 0, 0, 0,
-        77, 77, 77, 77, 77, 76, 76, 76, 76, 74, 74, 76, 74, 0, 79, 0];
-    const bass = [48, 48, 53, 48, 46, 46, 55, 50];
-    const chords = [[60, 64, 67], [60, 64, 67], [65, 69, 72], [60, 64, 67],
-        [58, 62, 65], [58, 62, 65], [67, 71, 74], [62, 66, 69]];
+    const audioProfile = { totalMs: 0, calls: 0 };
+    const profileEnabled = new URLSearchParams(window.location.search).has('perf');
+    // Four original short themes in C major. Each plays for two phrases before rotating.
+    const tracks = [
+        { name: 'Taller brillante', melody: [76,79,81,79,76,72,74,0, 76,79,84,81,79,76,74,0, 77,81,84,81,77,74,76,0, 79,81,79,76,74,72,76,0], bass: [48,48,53,48,50,50,55,48], chords: [[60,64,67],[60,64,67],[65,69,72],[60,64,67],[62,65,69],[62,65,69],[67,71,74],[60,64,67]], wave:'sine' },
+        { name: 'Trineo eléctrico', melody: [79,0,79,76,84,0,81,79, 77,0,77,74,81,0,79,77, 76,79,84,0,83,79,76,0, 74,77,81,0,79,76,72,0], bass: [48,55,53,50,48,55,50,48], chords: [[60,64,67],[67,71,74],[65,69,72],[62,65,69],[60,64,67],[67,71,74],[62,65,69],[60,64,67]], wave:'triangle' },
+        { name: 'Nieve luminosa', melody: [72,76,79,0,81,79,76,0, 74,77,81,0,79,77,74,0, 76,79,83,0,84,83,79,0, 77,76,74,72,76,79,72,0], bass: [53,53,48,48,57,57,55,48], chords: [[65,69,72],[65,69,72],[60,64,67],[60,64,67],[69,72,76],[69,72,76],[67,71,74],[60,64,67]], wave:'sine' },
+        { name: 'Fiesta de regalos', melody: [84,81,79,76,79,81,84,0, 83,79,76,74,76,79,83,0, 81,77,74,77,81,84,81,0, 79,76,72,74,76,79,84,0], bass: [48,53,50,55,48,53,55,48], chords: [[60,64,67],[65,69,72],[62,65,69],[67,71,74],[60,64,67],[65,69,72],[67,71,74],[60,64,67]], wave:'triangle' }
+    ];
     const hz = midi => 440 * 2 ** ((midi - 69) / 12);
     function unlock() {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -15,7 +19,10 @@ const ArcadeAudio = (() => {
         if (!master) {
             master = context.createGain(); master.gain.value = .68;
             musicGain = context.createGain(); musicGain.gain.value = .25;
-            musicGain.connect(master); master.connect(context.destination);
+            const limiter = context.createDynamicsCompressor();
+            limiter.threshold.value = -18;
+            limiter.ratio.value = 4;
+            musicGain.connect(master); master.connect(limiter).connect(context.destination);
         }
         context.resume();
         return context;
@@ -42,23 +49,27 @@ const ArcadeAudio = (() => {
     }
     function schedule() {
         if (!enabled || !context || context.state !== 'running') return;
+        const started = profileEnabled ? performance.now() : 0;
         tempo += (targetTempo() - tempo) * .13;
         const now = context.currentTime;
         if (nextBeat < now - .2) nextBeat = now + .03;
         while (nextBeat < now + .16) {
             const seconds = 60 / tempo / 2;
-            const note = melody[beat % melody.length];
-            if (note) voice(hz(note), seconds * .78, 'sine', mode === 'menu' ? .105 : .13, 0, hz(note), musicGain, nextBeat);
-            if (beat % 4 === 0) {
-                const section = Math.floor(beat / 4) % bass.length;
-                voice(hz(bass[section]), seconds * 2.3, 'triangle', .115, 0, hz(bass[section]), musicGain, nextBeat);
-                chords[section].forEach(note => voice(hz(note), seconds * 3.3, 'sine', mode === 'menu' ? .025 : .035, 0, hz(note), musicGain, nextBeat));
+            const track = tracks[Math.floor(beat / 64) % tracks.length];
+            const phraseBeat = beat % 64;
+            const note = track.melody[phraseBeat % track.melody.length];
+            if (note) voice(hz(note), seconds * .78, track.wave, mode === 'menu' ? .105 : .13, 0, hz(note), musicGain, nextBeat);
+            if (phraseBeat % 4 === 0) {
+                const section = Math.floor(phraseBeat / 4) % track.bass.length;
+                voice(hz(track.bass[section]), seconds * 2.3, 'triangle', .115, 0, hz(track.bass[section]), musicGain, nextBeat);
+                track.chords[section].forEach(chordNote => voice(hz(chordNote), seconds * 3.3, 'sine', mode === 'menu' ? .025 : .035, 0, hz(chordNote), musicGain, nextBeat));
             }
             if (beat % 2 === 1) voice(1300, .035, 'sine', .023, 0, 900, musicGain, nextBeat);
-            if (mode === 'game' && beat % 4 === 2) voice(hz(chords[Math.floor(beat / 4) % chords.length][1] + 12), .15, 'triangle', .045, 0, hz(chords[Math.floor(beat / 4) % chords.length][1] + 12), musicGain, nextBeat);
+            if (mode === 'game' && beat % 4 === 2) voice(hz(track.chords[Math.floor(phraseBeat / 4) % track.chords.length][1] + 12), .15, 'triangle', .045, 0, hz(track.chords[Math.floor(phraseBeat / 4) % track.chords.length][1] + 12), musicGain, nextBeat);
             if (mode === 'game' && remaining <= 15 && beat % 2 === 0) voice(1600, .08, 'triangle', .05, 0, 1800, musicGain, nextBeat);
             beat++; nextBeat += seconds;
         }
+        if (profileEnabled) { audioProfile.totalMs += performance.now() - started; audioProfile.calls++; }
     }
     function setEnabled(value) {
         if (value) unlock();
@@ -114,17 +125,18 @@ const ArcadeAudio = (() => {
         voice(kind === 'santa' ? 988 : 1175, .17, 'sine', .035);
         if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || window.speechSynthesis.speaking) return;
         const spoken = new SpeechSynthesisUtterance(message);
-        const spanish = window.speechSynthesis.getVoices().filter(voice => voice.lang.toLowerCase().startsWith('es'));
-        const preferred = kind === 'santa'
-            ? [/^Eddy.*México/i, /^Grandpa.*México/i, /^Eddy/i, /Paulina/i]
-            : [/^Flo.*México/i, /^Reed.*México/i, /^Flo/i, /Paulina/i];
-        const selected = preferred.map(pattern => spanish.find(voice => pattern.test(voice.name))).find(Boolean)
-            || spanish.find(voice => voice.lang.toLowerCase() === 'es-mx') || spanish[0];
-        if (selected) spoken.voice = selected;
-        spoken.lang = selected?.lang || 'es-MX';
-        spoken.rate = kind === 'santa' ? .98 : 1.04;
-        spoken.pitch = kind === 'santa' ? .94 : 1.07;
-        spoken.volume = .96;
+        const spanish = window.speechSynthesis.getVoices().filter(item => item.lang.toLowerCase().startsWith('es') && !/eddy|flo|grandpa|grandma|reed|rocko|sandy|shelley/i.test(item.name));
+        const selected = spanish.find(item => /google|siri|enhanced|premium/i.test(item.name))
+            || spanish.find(item => item.lang.toLowerCase() === 'es-cl')
+            || spanish.find(item => /paulina|mónica/i.test(item.name))
+            || spanish[0];
+        // A short character cue is preferable to a novelty voice when no clear Spanish voice exists.
+        if (!selected) return;
+        spoken.voice = selected;
+        spoken.lang = selected.lang;
+        spoken.rate = 1;
+        spoken.pitch = 1;
+        spoken.volume = .82;
         const restoreMusic = () => {
             if (musicGain) musicGain.gain.setTargetAtTime(enabled ? .25 : .001, context.currentTime, .25);
         };
@@ -135,5 +147,10 @@ const ArcadeAudio = (() => {
         spoken.onerror = restoreMusic;
         window.speechSynthesis.speak(spoken);
     }
-    return { unlock, setEnabled, setState, rescue, danger, countdown, photoShutter, go, frenzy: frenzyCue, power: activate, combo, finish, visitor };
+    function performanceStats() {
+        const averageMs = audioProfile.totalMs / Math.max(1, audioProfile.calls);
+        audioProfile.totalMs = 0; audioProfile.calls = 0;
+        return { averageMs };
+    }
+    return { unlock, setEnabled, setState, rescue, danger, countdown, photoShutter, go, frenzy: frenzyCue, power: activate, combo, finish, visitor, trackNames: tracks.map(track => track.name), performance: performanceStats };
 })();

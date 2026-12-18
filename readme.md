@@ -8,7 +8,7 @@ Sirve este directorio por HTTP local, por ejemplo `python3 -m http.server 8000`,
 
 ## Versión en línea
 
-La versión de prueba se publica en `https://orcmatias-rgb.github.io/motionplay-arcade/` desde la rama `gh-pages`. La rama de desarrollo actual es `feature/photo-qr-sharing` y su PR permanece abierto, sin fusionar a `main`. Para publicar una nueva versión después de probarla, sube la rama de desarrollo y luego ejecuta `git push origin feature/photo-qr-sharing:gh-pages`. Abre el enlace en Chrome con conexión a internet y concede acceso a la cámara. Las fotos de la galería permanecen en el almacenamiento local de ese navegador y equipo; GitHub Pages no las recibe.
+La versión pública permanece en `https://orcmatias-rgb.github.io/motionplay-arcade/`, servida desde `gh-pages`. Los cambios de rendimiento y sonido de la rama local `feature/arcade-performance-voices-v1` aún no se han publicado. Abre el enlace local en Chrome con conexión a internet y concede acceso a la cámara. Las fotos de la galería permanecen en el almacenamiento local de ese navegador y equipo; GitHub Pages no las recibe.
 
 ## Juego
 
@@ -24,7 +24,17 @@ La versión de prueba se publica en `https://orcmatias-rgb.github.io/motionplay-
 
 ## Música y premios
 
-La banda sonora y los efectos se sintetizan en `arcade-audio.js`; no se reproduce ni descarga ningún archivo musical. La melodía cambia gradualmente de tempo entre menú, partida, velocidad x2, tiempo lento y últimos 15 segundos. Hay señales distintas para regalos y adornos, combos, carbón, Don Musgo, poderes y cierre. El botón de música permite activarla desde el menú; al iniciar se activa si el jugador no la apagó. Los navegadores requieren un clic para iniciar audio. La música vuelve al pasar a la galería.
+La banda sonora y los efectos se sintetizan en `arcade-audio.js`; no se reproduce ni descarga ningún archivo musical. Cuatro temas originales rotan cada dos frases sin repetición inmediata: «Taller brillante», «Trineo eléctrico», «Nieve luminosa» y «Fiesta de regalos». El tempo sigue reaccionando gradualmente al menú, la partida, la velocidad x2, el tiempo lento, los frenesíes y los últimos segundos. Un compresor suaviza los picos. Hay señales distintas para regalos y adornos, combos, carbón, Don Musgo, poderes y cierre. El botón de música permite activarla desde el menú; al iniciar se activa si el jugador no la apagó. Los navegadores requieren un clic para iniciar audio. La música vuelve al pasar a la galería.
+
+La voz en vivo descarta las voces de personaje de macOS que sonaban demasiado artificiales y prefiere una voz española normal o mejorada si existe en el navegador. La música baja suavemente mientras habla. **Aún falta incorporar grabaciones originales o generadas con licencia comercial para garantizar voces naturales y distintas en cualquier computador**; la calidad de la voz disponible en el navegador no es uniforme. Las catorce frases existentes siguen en `visitor-dialogue.js`.
+
+## Rendimiento y control local
+
+Las geometrías complejas de cada ficha 3D se construyen una vez por tipo y los lanzamientos reutilizan esas geometrías. Las partículas de impacto se dibujan con una sola malla instanciada, limitada a 160 partículas; se conserva la cantidad de objetos del frenesí. La tolerancia de corte se configura en `arcade-config.js` (`hitRadiusPixels`: 49 en lugar de 42; `minimumSwipeDistancePixels`: 6 en lugar de 8). El bloqueo de mano conserva el lado y la posición de la primera mano; tras perderla espera 1,2 segundos antes de aceptar otra. Se mantiene `maxNumHands: 1` en MediaPipe.
+
+Para medir una partida real, abre `http://localhost:8765/?perf=1` y la consola de Chrome. Cada cinco segundos se informan FPS, percentil 95 del tiempo de cuadro, tiempo promedio de MediaPipe, lanzamientos, actualización, colisión, interfaz, renderizado y programación de audio; también máximos de objetos y partículas y llamadas de dibujo. La medición de renderizado es tiempo de CPU y los FPS reflejan además la espera de GPU. Compara el juego normal y ambos frenesíes en el computador de la feria. Las pruebas automáticas no aportan un valor de FPS real sin su cámara y GPU.
+
+Prueba sintética local en Chrome con renderizador SwiftShader: 19 objetos 3D forzados y 160 partículas produjeron 88 llamadas de dibujo. La malla de partículas representa solo una de esas llamadas; antes cada partícula necesitaba una malla propia. Esta prueba confirma que la carga se dibuja y que el lote de partículas funciona, pero SwiftShader no representa la velocidad de la GPU integrada de la feria ni mide MediaPipe real.
 
 El récord se guarda en `localStorage` en el equipo local. Los umbrales de premios se configuran en `arcade-config.js` (`prizeThresholds`). Están en `null` hasta que la feria defina los puntajes oficiales; al configurarlos, se anuncia la categoría y el gran premio recibe una celebración propia. No se modifica la puntuación por combos.
 
@@ -38,7 +48,7 @@ Hay un botón adicional junto a la descarga de cada foto en el resultado y la ga
 
 ## Verificación
 
-Ejecuta `node --test tests/*.test.js`, `node --check game.js`, `node --check christmas-objects.js` y `node --check arcade-audio.js`. Abre `visual-review.html` desde el servidor local para comparar todos los modelos interactivos sin iniciar la cámara. Los seis fondos se pueden revisar en una partida completa de 90 segundos: taller al inicio y cambios aproximadamente a los 15, 30, 45, 60 y 75 segundos. Se verificaron en navegador local las transiciones del taller al establo y del establo a la sala con chimenea. Las cinco imágenes nuevas están comprimidas a 510–634 KB cada una y solo se usa una capa adicional durante el fundido. La rotación de los objetos ahora se calcula por tiempo transcurrido, los destellos reutilizan una geometría compartida y la resolución WebGL se limita para cuidar los gráficos integrados. Se debe validar cámara USB, sonido, sensibilidad de colisiones, pantalla completa y rendimiento con el computador, altavoces y pantalla de la feria.
+Ejecuta `node --test tests/*.test.js`, `node --check game.js`, `node --check christmas-objects.js` y `node --check arcade-audio.js`. Abre `visual-review.html` desde el servidor local para comparar todos los modelos interactivos sin iniciar la cámara. Los seis fondos se pueden revisar en una partida completa de 90 segundos: taller al inicio y cambios aproximadamente a los 15, 30, 45, 60 y 75 segundos. Las cinco imágenes adicionales están comprimidas a 510–634 KB cada una y solo se usa una capa adicional durante el fundido. La rotación de los objetos se calcula por tiempo transcurrido y la resolución WebGL se limita para cuidar los gráficos integrados. Esta rama requiere validar una partida completa, FPS, sensibilidad de colisiones y continuidad de mano con la cámara, GPU, altavoces y pantalla de la feria antes de publicar.
 
 ## Licencias y atribución
 

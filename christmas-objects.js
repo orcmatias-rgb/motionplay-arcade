@@ -212,5 +212,15 @@ const ChristmasObjects = (() => {
         { name:'Rudolph', points:0, color:0xff626e, make:rudolphPower, power:'rudolph' },
         { name:'Velocidad x2', points:0, color:0x89dbff, make:speedPower, power:'speed' }
     ];
+    // Clones keep the same geometry and materials. Extrusions are built once per type,
+    // including the models used by the rules screen, instead of on every launch.
+    for (const type of types) {
+        const build = type.make;
+        let prototype;
+        type.make = () => {
+            prototype ||= build();
+            return prototype.clone(true);
+        };
+    }
     return { types };
 })();

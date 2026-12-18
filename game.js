@@ -224,6 +224,35 @@ const coolRim = new THREE.DirectionalLight(0xa7dcff, .22);
 coolRim.position.set(6, -2, -4);
 scene.add(coolRim);
 const particleGeometry = new THREE.OctahedronGeometry(1, 0);
+const particleCapacity = 160;
+const particleMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const particleMesh = new THREE.InstancedMesh(particleGeometry, particleMaterial, particleCapacity);
+particleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+particleMesh.frustumCulled = false;
+particleMesh.count = 0;
+scene.add(particleMesh);
+const particleTransform = new THREE.Object3D();
+// Add ?perf=1 locally to report the cost of each part of a real camera session.
+const profileEnabled = new URLSearchParams(location.search).has('perf');
+const profile = { frames: 0, started: performance.now(), frameTimes: [], handMs: 0, handCalls: 0,
+    spawnMs: 0, updateMs: 0, collisionMs: 0, renderMs: 0, uiMs: 0, maxObjects: 0, maxParticles: 0 };
+function reportProfile(now) {
+    if (!profileEnabled || now - profile.started < 5000) return;
+    const elapsed = (now - profile.started) / 1000;
+    const sorted = profile.frameTimes.sort((a, b) => a - b);
+    const p95 = sorted[Math.floor(sorted.length * .95)] || 0;
+    console.table({ fps: +(profile.frames / elapsed).toFixed(1), frameP95ms: +p95.toFixed(1),
+        handAvgMs: +(profile.handMs / Math.max(1, profile.handCalls)).toFixed(1),
+        spawnAvgMs: +(profile.spawnMs / Math.max(1, profile.frames)).toFixed(2),
+        updateAvgMs: +(profile.updateMs / Math.max(1, profile.frames)).toFixed(2),
+        collisionAvgMs: +(profile.collisionMs / Math.max(1, profile.frames)).toFixed(2),
+        renderAvgMs: +(profile.renderMs / Math.max(1, profile.frames)).toFixed(2),
+        uiAvgMs: +(profile.uiMs / Math.max(1, profile.frames)).toFixed(2),
+        audioScheduleAvgMs: +ArcadeAudio.performance().averageMs.toFixed(2),
+        maxObjects: profile.maxObjects, maxParticles: profile.maxParticles, drawCalls: renderer.info.render.calls });
+    Object.assign(profile, { frames: 0, started: now, frameTimes: [], handMs: 0, handCalls: 0,
+        spawnMs: 0, updateMs: 0, collisionMs: 0, renderMs: 0, uiMs: 0, maxObjects: 0, maxParticles: 0 });
+}
 
 // Camera position
 camera.position.z = 20;
@@ -271,7 +300,9 @@ async function setupHandTracking() {
     
     const camera = new Camera(videoElement, {
         onFrame: async () => {
+            const handStart = profileEnabled ? performance.now() : 0;
             await hands.send({image: videoElement});
+            if (profileEnabled) { profile.handMs += performance.now() - handStart; profile.handCalls++; }
         },
         width: width,
         height: height,
@@ -283,11 +314,14 @@ async function setupHandTracking() {
 // Handle hand tracking results
 function onHandResults(results) {
     handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
-    
-    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-        gameState.handLandmarks = results.multiHandLandmarks[0];
+    const tracked = gameState.isGameActive || gameState.isCountingDown
+        ? HandLock.select(results, performance.now(), { graceMs: MotionPlayConfig.handLockGraceMs, maxJump: MotionPlayConfig.maxHandJump })
+        : { state: results.multiHandLandmarks?.length ? 'active' : 'searching', landmarks: results.multiHandLandmarks?.[0] };
+
+    if (tracked.state === 'active') {
+        gameState.handLandmarks = tracked.landmarks;
         
-        drawHandLandmarks(results.multiHandLandmarks[0]);
+        drawHandLandmarks(tracked.landmarks);
         
         // Always track index finger tip for gameplay (landmark 8)
         const indexTip = gameState.handLandmarks[8];
@@ -325,7 +359,7 @@ function onHandResults(results) {
         gameState.prevFingerTip = null;
         gameState.handSample = 0;
         gameState.checkedHandSample = 0;
-        handStatusElement.textContent = 'BUSCANDO MANO';
+        handStatusElement.textContent = tracked.state === 'waiting' ? 'ESPERANDO TU MANO' : 'BUSCANDO MANO';
         handStatusElement.classList.remove('detected');
         handPointerElement.style.display = 'none';
     }
@@ -488,6 +522,7 @@ function spawnFruit() {
 
 // Update game objects
 function updateObjects(deltaTime) {
+    const bottom = -visibleGameSize().height / 2 - 3;
     // Update fruits
     gameState.fruits = gameState.fruits.filter(fruit => {
         if (fruit.sliced) return false;
@@ -505,7 +540,7 @@ function updateObjects(deltaTime) {
         fruit.mesh.rotation.z += fruit.velocity.rotationZ * deltaTime;
         
         // Check if fruit is out of screen
-        if (fruit.mesh.position.y < -visibleGameSize().height / 2 - 3) {
+        if (fruit.mesh.position.y < bottom) {
             if (!fruit.sliced && !fruit.type.negative) {
                 gameState.missed++;
             }
@@ -520,41 +555,31 @@ function updateObjects(deltaTime) {
 
 // Update explosion particles
 function updateParticles(deltaTime) {
-    const now = Date.now();
-    
-    if (!gameState.particles) return;
-    
-    gameState.particles = gameState.particles.filter(particle => {
+    const now = performance.now();
+    let visible = 0;
+    for (const particle of gameState.particles) {
+        const age = now - particle.createTime;
+        if (age > particle.lifetime) continue;
         // Apply gravity
         particle.velocity.y -= 9.8 * deltaTime;
-        
-        // Update position
-        particle.mesh.position.x += particle.velocity.x * deltaTime;
-        particle.mesh.position.y += particle.velocity.y * deltaTime;
-        particle.mesh.position.z += particle.velocity.z * deltaTime;
-        
-        // Update rotation
-        particle.mesh.rotation.x += particle.velocity.rotationX;
-        particle.mesh.rotation.y += particle.velocity.rotationY;
-        particle.mesh.rotation.z += particle.velocity.rotationZ;
-        
-        // Check if particle lifetime is over
-        const age = now - particle.createTime;
-        if (age > particle.lifetime) {
-            scene.remove(particle.mesh);
-            particle.mesh.material.dispose();
-            return false;
-        }
-        
-        // Add fading effect as particles age
-        const opacity = 1 - (age / particle.lifetime);
-        if (particle.mesh.material.opacity !== undefined) {
-            particle.mesh.material.transparent = true;
-            particle.mesh.material.opacity = opacity;
-        }
-        
-        return true;
-    });
+        particle.position.x += particle.velocity.x * deltaTime;
+        particle.position.y += particle.velocity.y * deltaTime;
+        particle.position.z += particle.velocity.z * deltaTime;
+        particle.rotation += particle.velocity.rotationZ * deltaTime * 60;
+        particleTransform.position.set(particle.position.x, particle.position.y, particle.position.z);
+        particleTransform.rotation.set(0, 0, particle.rotation);
+        particleTransform.scale.setScalar(particle.size * Math.max(.05, 1 - age / particle.lifetime));
+        particleTransform.updateMatrix();
+        particleMesh.setMatrixAt(visible, particleTransform.matrix);
+        particleMesh.setColorAt(visible, particle.color);
+        gameState.particles[visible++] = particle;
+    }
+    gameState.particles.length = visible;
+    particleMesh.count = visible;
+    if (visible) {
+        particleMesh.instanceMatrix.needsUpdate = true;
+        particleMesh.instanceColor.needsUpdate = true;
+    }
 }
 
 // Check collisions between hand and objects
@@ -717,27 +742,18 @@ function updateFrenzy(now) {
 
 function removeGameObject(object) {
     scene.remove(object);
-    // Procedural meshes have unique geometry but share materials.
-    object.traverse(part => { if (part.geometry && !part.isSprite) part.geometry.dispose(); });
+    // Models now share cached geometry and materials with their prototypes.
 }
 
 // Create explosion effect for sliced fruit
 function createFruitExplosion(fruit) {
     const fruitColor = fruit.type.color;
+    fruit.type.particleColor ||= new THREE.Color(fruitColor);
     const requestedParticles = fruit.type.kind === 'musgo' ? 42 : (fruit.type.negative ? 26 : (fruit.type.special ? 22 : 14)) * (performance.now() < gameState.speedUntil ? 1.6 : 1);
-    const numParticles = Math.min(requestedParticles, Math.max(0, 240 - gameState.particles.length));
+    const numParticles = Math.min(requestedParticles, Math.max(0, particleCapacity - gameState.particles.length));
     
     for (let i = 0; i < numParticles; i++) {
-        // Create small particle geometry
         const size = 0.3 + Math.random() * 0.4;
-        const material = new THREE.MeshBasicMaterial({ color: fruitColor, transparent: true });
-        const particle = new THREE.Mesh(particleGeometry, material);
-        particle.scale.setScalar(size);
-        
-        // Position at the fruit's location
-        particle.position.x = fruit.mesh.position.x;
-        particle.position.y = fruit.mesh.position.y;
-        particle.position.z = fruit.mesh.position.z;
         
         // Give the particle a random velocity
         const speed = 8 + Math.random() * 8;
@@ -745,7 +761,10 @@ function createFruitExplosion(fruit) {
         const height = -3 + Math.random() * 6;
         
         const particleObj = {
-            mesh: particle,
+            position: { x: fruit.mesh.position.x, y: fruit.mesh.position.y, z: fruit.mesh.position.z },
+            rotation: 0,
+            size,
+            color: fruit.type.particleColor,
             velocity: {
                 x: Math.cos(angle) * speed,
                 y: height,
@@ -754,17 +773,10 @@ function createFruitExplosion(fruit) {
                 rotationY: Math.random() * 0.2,
                 rotationZ: Math.random() * 0.2
             },
-            createTime: Date.now(),
+            createTime: performance.now(),
             lifetime: 800 + Math.random() * 400 // Particle lifetime in ms
         };
         
-        // Add to the scene
-        scene.add(particle);
-        
-        // Add to a new array in gameState for tracking
-        if (!gameState.particles) {
-            gameState.particles = [];
-        }
         gameState.particles.push(particleObj);
     }
 }
@@ -820,8 +832,10 @@ function gameLoop(timestamp) {
         gameState.lastFrameTime = timestamp;
     }
     
-    const deltaTime = (timestamp - gameState.lastFrameTime) / 1000; // Convert to seconds
+    const frameMs = timestamp - gameState.lastFrameTime;
+    const deltaTime = Math.min(frameMs / 1000, .05); // Avoid large jumps after a hidden tab resumes.
     gameState.lastFrameTime = timestamp;
+    if (profileEnabled) { profile.frames++; profile.frameTimes.push(frameMs); }
     
     if (gameState.isGameActive) {
         const remaining = ArcadeLogic.secondsRemaining(gameState.startTime, timestamp, MotionPlayConfig.durationSeconds * 1000);
@@ -835,6 +849,7 @@ function gameLoop(timestamp) {
         // Spawn new objects periodically
         const frenzyActive = gameState.frenzyPhase === 'mid' || gameState.frenzyPhase === 'final';
         const interval = gameState.spawnInterval * (timestamp < gameState.speedUntil ? .55 : 1) / (frenzyActive ? MotionPlayConfig.frenzySpawnMultiplier : 1);
+        let sectionStart = profileEnabled ? performance.now() : 0;
         if (timestamp - gameState.lastSpawnTime > interval) {
             if (gameState.fruits.filter(fruit => !fruit.sliced).length < MotionPlayConfig.frenzyMaxObjects) spawnObject();
             gameState.lastSpawnTime = timestamp;
@@ -842,15 +857,26 @@ function gameLoop(timestamp) {
             // Gradually decrease spawn interval for increased difficulty
             if (!frenzyActive) gameState.spawnInterval = Math.max(MotionPlayConfig.minimumSpawnIntervalMs, gameState.spawnInterval - 12);
         }
+        if (profileEnabled) { profile.spawnMs += performance.now() - sectionStart; sectionStart = performance.now(); }
         
         updateObjects(deltaTime * (timestamp < gameState.slowUntil ? .3 : 1));
         updateParticles(deltaTime);
+        if (profileEnabled) { profile.updateMs += performance.now() - sectionStart; sectionStart = performance.now(); }
         checkCollisions();
+        if (profileEnabled) { profile.collisionMs += performance.now() - sectionStart; sectionStart = performance.now(); }
         updateBladeTrails();
         updatePowerBanner(timestamp);
+        if (profileEnabled) { profile.uiMs += performance.now() - sectionStart; sectionStart = performance.now(); }
         
         // Render the scene
+        if (profileEnabled) sectionStart = performance.now();
         renderer.render(scene, camera);
+        if (profileEnabled) {
+            profile.renderMs += performance.now() - sectionStart;
+            profile.maxObjects = Math.max(profile.maxObjects, gameState.fruits.length);
+            profile.maxParticles = Math.max(profile.maxParticles, gameState.particles.length);
+            reportProfile(timestamp);
+        }
         
         // Increment frame counter for the game loop as well
         // This ensures we have a consistent frame count even if hand tracking is slower
@@ -863,6 +889,7 @@ function gameLoop(timestamp) {
 // Start the game
 function startGame() {
     if (gameState.isCountingDown || gameState.isGameActive) return;
+    HandLock.reset();
     gameState.galleryGeneration++;
     clearVisitors();
     ArcadeAudio.unlock();
@@ -936,14 +963,9 @@ function beginGame() {
     
     // Clear any existing objects
     gameState.fruits.forEach(fruit => removeGameObject(fruit.mesh));
-    if (gameState.particles) {
-        gameState.particles.forEach(particle => {
-            scene.remove(particle.mesh);
-            particle.mesh.material.dispose();
-        });
-    }
     gameState.fruits = [];
     gameState.particles = [];
+    particleMesh.count = 0;
     
     // Clear blade trails
     gameState.bladeTrails.forEach(trail => trail.element.remove());

@@ -19,7 +19,9 @@ const MotionPlayConfig = Object.freeze({
     // Set prize thresholds for the event; null disables that prize announcement.
     prizeThresholds: { bronze: null, silver: null, gold: null, grand: null },
     galleryIdleSeconds: 60,
-    hitRadiusPixels: 42,
-    minimumSwipeDistancePixels: 8
+    hitRadiusPixels: 49,
+    minimumSwipeDistancePixels: 6,
+    handLockGraceMs: 1200,
+    maxHandJump: 0.45
 });
 if (typeof module !== 'undefined') module.exports = MotionPlayConfig;
