@@ -4,7 +4,7 @@
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 create extension if not exists supabase_vault with schema vault;
-select vault.create_secret('https://PROJECT_REF.supabase.co', 'motionplay_project_url');
+select vault.create_secret('https://zvfjwlkuehxilhvpbdtj.supabase.co', 'motionplay_project_url');
 select vault.create_secret('REPLACE_WITH_CLEANUP_SECRET', 'motionplay_cleanup_secret');
 
 select cron.schedule('motionplay-expired-photos', '*/15 * * * *', $$
