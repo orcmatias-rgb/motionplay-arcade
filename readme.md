@@ -8,7 +8,7 @@ Sirve este directorio por HTTP local, por ejemplo `python3 -m http.server 8000`,
 
 ## Versión en línea
 
-La versión pública permanece en `https://orcmatias-rgb.github.io/motionplay-arcade/`, servida desde `gh-pages`. La rama de trabajo `feature/arcade-performance-voices-v1` contiene las mejoras recientes de rendimiento, galería y cursor; `gh-pages` sirve la versión publicada tras la revisión. Abre el enlace local en Chrome con conexión a internet y concede acceso a la cámara. Las fotos de la galería permanecen en el almacenamiento local de ese navegador y equipo; GitHub Pages no las recibe.
+La versión pública está en `https://orcmatias-rgb.github.io/motionplay-arcade/`, servida desde `gh-pages`. La rama `feature/shared-gallery-ranking-v1` contiene el ranking global y conserva `25ca80b` como punto de retorno. Abre el juego en Chrome, concede acceso a la cámara y mantén conexión a internet para sincronizar las fotos y el podio. Las dos fotos se guardan en un bucket privado de Supabase; solo las del podio se muestran entre dispositivos. Las demás se pueden abrir con su QR mientras el enlace esté vigente. La descarga local sigue disponible sin conexión.
 
 ## Juego
 

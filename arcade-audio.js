@@ -124,6 +124,11 @@ const ArcadeAudio = (() => {
     function combo(count) {
         [0, 4, 7, 12].forEach((step, i) => voice(hz(72 + step + Math.min(5, Math.floor(count / 5))), .2, 'sine', .08, i * .055));
     }
+    function comboBreak() {
+        voice(660, .16, 'triangle', .10, 0, 420);
+        voice(440, .22, 'sawtooth', .075, .12, 220);
+        voice(220, .28, 'triangle', .075, .26, 110);
+    }
     function finish({record = false, grand = false, prize = false} = {}) {
         setState('result');
         const notes = grand ? [72, 76, 79, 84, 88, 91, 96] : record ? [72, 76, 79, 84, 88] : prize ? [72, 76, 79, 84] : [67, 72, 76, 79];
@@ -163,5 +168,5 @@ const ArcadeAudio = (() => {
         audioProfile.totalMs = 0; audioProfile.calls = 0;
         return { averageMs };
     }
-    return { unlock, setEnabled, setState, rescue, danger, countdown, photoShutter, go, frenzy: frenzyCue, power: activate, combo, finish, visitor, trackNames: tracks.map(track => track.name), performance: performanceStats };
+    return { unlock, setEnabled, setState, rescue, danger, countdown, photoShutter, go, frenzy: frenzyCue, power: activate, combo, comboBreak, finish, visitor, trackNames: tracks.map(track => track.name), performance: performanceStats };
 })();

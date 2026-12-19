@@ -57,6 +57,8 @@ const handCanvas = document.getElementById('hand-canvas');
 const handCtx = handCanvas.getContext('2d');
 const scoreElement = document.getElementById('score');
 const streakStatus = document.getElementById('streak-status');
+const comboBanner = document.getElementById('combo-banner');
+let comboBannerTimer;
 const timerElement = document.getElementById('timer');
 const handStatusElement = document.getElementById('hand-status');
 const handPointerElement = document.getElementById('hand-pointer');
@@ -573,6 +575,30 @@ function updateStreakStatus() {
     const remaining = MotionPlayConfig.streakStep - hits % MotionPlayConfig.streakStep;
     streakStatus.innerHTML = `RACHA <strong>${hits}</strong> · ${multiplier > 1 ? `X${multiplier}` : `SIGUIENTE X2 EN ${remaining}`}${multiplier < MotionPlayConfig.streakMaxMultiplier && multiplier > 1 ? ` · SIGUIENTE EN ${remaining}` : ''}`;
     streakStatus.classList.toggle('active', multiplier > 1);
+    if (multiplier > 1) {
+        clearTimeout(comboBannerTimer);
+        comboBanner.textContent = `COMBO X${multiplier}`;
+        comboBanner.className = 'active';
+    } else if (!comboBanner.classList.contains('broken')) {
+        comboBanner.textContent = '';
+        comboBanner.className = '';
+    }
+}
+
+function breakCombo() {
+    const wasActive = ArcadeLogic.streakMultiplier(gameState.combo, MotionPlayConfig) > 1;
+    gameState.combo = 0;
+    if (wasActive) {
+        ArcadeAudio.comboBreak();
+        clearTimeout(comboBannerTimer);
+        comboBanner.textContent = '¡COMBO ROTO!';
+        comboBanner.className = 'broken';
+        comboBannerTimer = setTimeout(() => {
+            comboBanner.textContent = '';
+            comboBanner.className = '';
+        }, 850);
+    }
+    updateStreakStatus();
 }
 
 function sliceFruit(fruit) {
@@ -583,7 +609,7 @@ function sliceFruit(fruit) {
     createFruitExplosion(fruit);
     if (fruit.type.power) {
         triggerPower(fruit.type.power);
-        if (fruit.type.negative) { gameState.combo = 0; updateStreakStatus(); }
+        if (fruit.type.negative && fruit.type.power !== 'curse') breakCombo();
         showImpact(fruit, !!fruit.type.negative);
         removeGameObject(fruit.mesh);
         return;
@@ -592,7 +618,7 @@ function sliceFruit(fruit) {
     // Rescue points and visible penalty for a hostile object.
     const positive = fruit.type.points > 0;
     if (positive) gameState.combo++;
-    else gameState.combo = 0;
+    else breakCombo();
     const streak = ArcadeLogic.streakMultiplier(gameState.combo, MotionPlayConfig);
     const doubled = positive && performance.now() < gameState.rudolphUntil;
     const points = positive ? fruit.type.points * streak * (doubled ? 2 : 1) : fruit.type.points;
@@ -658,8 +684,7 @@ function triggerPower(kind) {
         gameState.powerMessage = `✦ ESTRELLA GUARDIANA · ${removed} ENEMIGOS FUERA`;
     } else if (kind === 'curse') {
         gameState.curseUntil = now + MotionPlayConfig.curseSeconds * 1000;
-        gameState.combo = 0;
-        updateStreakStatus();
+        breakCombo();
         gameState.powerMessage = '⚠ ECLIPSE DE MUSGO · ¡SOLO ENEMIGOS!';
     }
     gameState.powerMessageUntil = now + 2200;
@@ -957,6 +982,9 @@ function beginGame() {
     gameState.rudolphUntil = 0;
     gameState.curseUntil = 0;
     gameState.combo = 0;
+    clearTimeout(comboBannerTimer);
+    comboBanner.className = '';
+    comboBanner.textContent = '';
     updateStreakStatus();
     gameState.lastHitTime = 0;
     gameState.powerMessageUntil = 0;

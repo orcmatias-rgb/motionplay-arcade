@@ -2,7 +2,7 @@
 
 ## Punto de retorno
 
-La versión pública está en `25ca80b`. Esta rama parte de ese commit. No se modifican `gh-pages`, `main`, el esquema de producción ni la función desplegada mientras se prepara y prueba la sincronización.
+La rama parte de `25ca80b`, que sigue disponible como punto de retorno. El despliegue de esta versión utiliza `gh-pages`; `main` y la rama de referencia no se modifican.
 
 ## Estado actual
 
@@ -32,7 +32,7 @@ La versión pública está en `25ca80b`. Esta rama parte de ese commit. No se mo
 ## Estado de esta rama
 
 - Implementados en código: subida automática de las dos fotos, reutilización de la subida cuando se abre el QR, reintento manual si falla Internet, registro idempotente de la partida y consulta pública de los tres mejores con enlaces firmados. La galería usa el podio remoto cuando está disponible y el local si no se puede consultar.
-- La migración SQL y los cambios de la Edge Function están preparados en el repositorio, pero no se han aplicado al proyecto Supabase de producción. `gh-pages` sigue sirviendo la versión anterior. El PR debe permanecer en borrador hasta probar la migración, el despliegue y dos dispositivos reales.
+- La migración `20261219180051_shared_gallery` se aplicó en Supabase y la Edge Function `hyper-processor` se desplegó como versión 8. El bucket continúa privado y la ruta `leaders` respondió correctamente con el origen del sitio. Las pruebas locales pasaron. Falta validar dos dispositivos y una partida real con la cámara de la feria.
 
 ## Decisiones tomadas
 
