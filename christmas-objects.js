@@ -36,67 +36,33 @@ const ChristmasObjects = (() => {
     };
     const musgoMaterial = portrait('don-musgo.png');
     const coalMaterial = portrait('coal-premium.png');
-    // Hard-edged hazard plates make enemies legible at game speed without adding a full aura.
-    function hazardTexture(badge = false) {
+    function hazardTexture() {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 128;
         const ctx = canvas.getContext('2d');
         ctx.translate(64, 64);
-        if (badge) {
-            ctx.rotate(Math.PI / 4);
-            ctx.fillStyle = '#211c2b';
-            ctx.fillRect(-44, -44, 88, 88);
-            ctx.fillStyle = '#e94258';
-            ctx.fillRect(-34, -34, 68, 68);
-            ctx.strokeStyle = '#ffbd86';
-            ctx.lineWidth = 5;
-            ctx.strokeRect(-34, -34, 68, 68);
-            ctx.rotate(-Math.PI / 4);
-            ctx.fillStyle = '#fff3d9';
-            ctx.fillRect(-6, -34, 12, 46);
-            ctx.beginPath(); ctx.arc(0, 27, 7, 0, Math.PI * 2); ctx.fill();
-        } else {
-            ctx.beginPath();
-            [[-46,-56],[25,-56],[52,-29],[52,40],[24,56],[-39,56],[-54,32],[-54,-32]].forEach(([x,y], index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-            ctx.closePath();
-            const panel = ctx.createRadialGradient(0, -10, 6, 0, 0, 76);
-            panel.addColorStop(0, '#713943');
-            panel.addColorStop(1, '#261c2b');
-            ctx.fillStyle = panel; ctx.fill();
-            ctx.lineWidth = 8; ctx.strokeStyle = '#ed5160'; ctx.stroke();
-            ctx.lineWidth = 3; ctx.strokeStyle = '#ffb06b'; ctx.stroke();
-            ctx.fillStyle = '#6b2335';
-            for (const side of [-1, 1]) {
-                for (let i = -2; i <= 2; i++) {
-                    ctx.save(); ctx.translate(side * 47, i * 16); ctx.rotate(-.7);
-                    ctx.fillRect(-3, -7, 6, 14); ctx.restore();
-                }
-            }
-        }
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#211c2b';
+        ctx.fillRect(-44, -44, 88, 88);
+        ctx.fillStyle = '#e94258';
+        ctx.fillRect(-34, -34, 68, 68);
+        ctx.strokeStyle = '#ffbd86';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(-34, -34, 68, 68);
+        ctx.rotate(-Math.PI / 4);
+        ctx.fillStyle = '#fff3d9';
+        ctx.fillRect(-6, -34, 12, 46);
+        ctx.beginPath(); ctx.arc(0, 27, 7, 0, Math.PI * 2); ctx.fill();
         const texture = new THREE.CanvasTexture(canvas);
         texture.encoding = THREE.sRGBEncoding;
         return texture;
     }
-    const hazardPlateMaterial = new THREE.SpriteMaterial({ map: hazardTexture(), transparent: true, depthWrite: false });
-    const hazardBadgeMaterial = new THREE.SpriteMaterial({ map: hazardTexture(true), transparent: true, depthWrite: false });
+    const hazardBadgeMaterial = new THREE.SpriteMaterial({ map: hazardTexture(), transparent: true, depthWrite: false });
     function hazardBadge(group, x, y, size) {
         const badge = new THREE.Sprite(hazardBadgeMaterial);
         badge.position.set(x, y, .65);
         badge.scale.set(size, size, 1);
         group.add(badge);
-    }
-    function negativePortrait(material, size) {
-        const group = new THREE.Group();
-        const plate = new THREE.Sprite(hazardPlateMaterial);
-        plate.position.z = -.15;
-        plate.scale.set(size * 1.13, size * 1.13, 1);
-        group.add(plate);
-        const character = new THREE.Sprite(material);
-        character.position.z = .12;
-        character.scale.set(size, size, 1);
-        group.add(character);
-        hazardBadge(group, size * .34, -size * .34, size * .32);
-        return group;
     }
     const add = (group, geometry, mat, x = 0, y = 0, z = 0) => {
         const mesh = new THREE.Mesh(geometry, mat);
@@ -200,10 +166,12 @@ const ChristmasObjects = (() => {
         return g;
     }
     function coal() {
-        return negativePortrait(coalMaterial, 4.2);
+        const g = new THREE.Group(), sprite = new THREE.Sprite(coalMaterial);
+        sprite.scale.set(4.2, 4.2, 1); g.add(sprite); return g;
     }
     function donMusgo() {
-        return negativePortrait(musgoMaterial, 5.4);
+        const g = new THREE.Group(), sprite = new THREE.Sprite(musgoMaterial);
+        sprite.scale.set(5.4, 5.4, 1); g.add(sprite); return g;
     }
     function medallion(core, rim, radius = 1.22) {
         const g = new THREE.Group();
@@ -291,8 +259,8 @@ const ChristmasObjects = (() => {
         { name:'Estrella', points:35, color:0xf6c65a, make:star, special:true },
         { name:'Campana', points:15, color:0xf6c65a, make:bell },
         { name:'Regalo dorado', points:70, color:0xf6c65a, make:()=>gift(true), special:true },
-        { name:'Carbón travieso', points:-MotionPlayConfig.coalPenalty, color:0xc3455a, make:coal, negative:true, kind:'coal' },
-        { name:'Don Musgo', points:-MotionPlayConfig.donMusgoPenalty, color:0xe34b61, make:donMusgo, negative:true, kind:'musgo' },
+        { name:'Carbón travieso', points:-MotionPlayConfig.coalPenalty, color:0x772b45, make:coal, negative:true, kind:'coal' },
+        { name:'Don Musgo', points:-MotionPlayConfig.donMusgoPenalty, color:0x43b890, make:donMusgo, negative:true, kind:'musgo' },
         { name:'Tiempo lento', points:0, color:0x9ceaff, make:slowPower, power:'slow' },
         { name:'Santa al rescate', points:0, color:0xffd780, make:santaPower, power:'santa' },
         { name:'Rudolph', points:0, color:0xff626e, make:rudolphPower, power:'rudolph' },

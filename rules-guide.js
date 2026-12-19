@@ -14,7 +14,8 @@ const RulesGuide = (() => {
     function createCard(type, index) {
         const card = document.createElement('article');
         card.className = `rules-card ${type.negative ? 'rules-card-danger' : type.power ? 'rules-card-power' : 'rules-card-positive'}`;
-        if (type.negative) {
+        if (type.power === 'curse') {
+            card.classList.add('rules-card-curse');
             const dangerMark = document.createElement('span');
             dangerMark.className = 'rules-danger-mark';
             dangerMark.textContent = '⚠ EVITA';
