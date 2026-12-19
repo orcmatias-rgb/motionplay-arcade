@@ -6,6 +6,7 @@ const PhotoShareClient = (() => {
     const storageKey = 'motionplay-photo-operator-session';
     let session = null;
     const uploadCache = new Map();
+    const uploadsInProgress = new Map();
     const requestIds = new Map();
     let publicConfig = null;
     try { session = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch (_) { /* private mode */ }
@@ -44,7 +45,7 @@ const PhotoShareClient = (() => {
         }
     }
 
-    function logout() { remember(null); uploadCache.clear(); requestIds.clear(); }
+    function logout() { remember(null); uploadCache.clear(); uploadsInProgress.clear(); requestIds.clear(); }
     function signedIn() { return !!session?.access_token; }
 
     async function accessToken() {
@@ -98,8 +99,7 @@ const PhotoShareClient = (() => {
         return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
     }
 
-    async function share({ image, score, award = '' }) {
-        const hash = await fingerprint(image, score, award);
+    async function shareOnce({ image, score, award = '' }, hash) {
         const cached = uploadCache.get(hash);
         if (cached && Date.parse(cached.expiresAt) > Date.now() + 60000) return cached;
         if (cached) { uploadCache.delete(hash); requestIds.delete(hash); }
@@ -130,8 +130,30 @@ const PhotoShareClient = (() => {
         return result;
     }
 
+    async function share(photo) {
+        const hash = await fingerprint(photo.image, photo.score, photo.award || '');
+        if (!uploadsInProgress.has(hash)) {
+            const pending = shareOnce(photo, hash).finally(() => uploadsInProgress.delete(hash));
+            uploadsInProgress.set(hash, pending);
+        }
+        return uploadsInProgress.get(hash);
+    }
+
+    function tokenFromShare(result) {
+        const token = new URL(result.url).hash.replace(/^#token=/, '');
+        if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error('Enlace de foto inválido.');
+        return token;
+    }
+
+    async function registerRound(spontaneous, posed, score) {
+        return call('register-round', { method: 'POST', body: {
+            spontaneousToken: tokenFromShare(spontaneous), posedToken: tokenFromShare(posed), score
+        } });
+    }
+
     return {
-        configured, signedIn, login, logout, share,
+        configured, signedIn, login, logout, share, registerRound,
+        leaders: () => call('leaders'),
         resolve: token => call('resolve', { method: 'POST', body: { token } }),
         stats: () => call('stats', { auth: true }),
         health: () => call('health', { auth: true }),

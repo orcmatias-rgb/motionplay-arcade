@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MotionPlay Arcade · Christmas Rescue</title>
-    <link rel="stylesheet" href="styles.css?v=rules-layout-1">
+    <link rel="stylesheet" href="styles.css?v=shared-gallery-1">
 
     <meta name="description" content="Rescata la Navidad con tus manos en MotionPlay Arcade.">
 </head>
@@ -58,6 +58,7 @@
                     </div>
                 </div>
                 <button id="start-button">¡JUGAR AHORA!</button>
+                <button id="view-podium-button" type="button">VER PODIO GLOBAL</button>
                 <a id="photo-admin-link" href="photo-admin.html">FOTOGRAFÍAS Y RECUERDOS · CONFIGURACIÓN</a>
             </div>
         </div>
@@ -79,6 +80,8 @@
                 </figure>
             </div>
             <p>Puntuación final: <span id="final-score">0</span></p>
+            <p id="photo-sync-status" role="status" aria-live="polite"></p>
+            <button id="photo-sync-retry" type="button" hidden>REINTENTAR SINCRONIZACIÓN</button>
             <p id="result-award" aria-live="polite"></p>
             <button id="restart-button">NUEVA PARTIDA</button>
         </div>
@@ -133,15 +136,15 @@
 <script src="arcade-config.js?v=streak-1"></script>
 <script src="arcade-logic.js?v=streak-1"></script>
 <script src="hand-lock.js?v=local-perf-1"></script>
-<script src="gallery-store.js?v=local-gallery-1"></script>
+<script src="gallery-store.js?v=shared-gallery-1"></script>
 <script src="photo-souvenir.js?v=souvenir-1"></script>
 <script src="christmas-objects.js?v=power-photo-1"></script>
 <script src="rules-guide.js?v=rules-layout-1"></script>
 <script src="arcade-audio.js?v=power-photo-1"></script>
 <script src="visitor-dialogue.js"></script>
 <script src="photo-share-config.js"></script>
-<script src="photo-share-client.js?v=frenzy-qr-1"></script>
+<script src="photo-share-client.js?v=shared-gallery-1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="game.js?v=streak-1"></script>
+<script src="game.js?v=shared-gallery-1"></script>
 <script src="photo-share-ui.js?v=frenzy-qr-1"></script>
 </html>

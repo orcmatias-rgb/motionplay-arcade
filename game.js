@@ -22,6 +22,7 @@ const gameState = {
     isPhotoPhase: false,
     photoCountdownTimer: null,
     gallerySavePromise: null,
+    gallerySyncPromise: null,
     galleryTimer: null,
     galleryRotation: null,
     galleryPhotoRotation: null,
@@ -915,6 +916,7 @@ function startGame() {
     gameState.posedPhoto = null;
     gameState.isPhotoPhase = false;
     gameState.gallerySavePromise = null;
+    gameState.gallerySyncPromise = null;
     gameState.isCountingDown = true;
     startScreen.style.display = 'none';
     gameOverScreen.style.display = 'none';
@@ -1076,6 +1078,29 @@ async function showResult() {
     setResultPhoto(gameState.posedPhoto, posedPhotoElement, posedPhotoFrame, document.getElementById('download-posed-photo'));
     gameState.gallerySavePromise = GalleryStore.add({ spontaneous, posed }, gameState.score, level ? awardNames[level] : '', true)
         .catch(error => console.warn('Galería local no disponible', error));
+    const syncStatus = document.getElementById('photo-sync-status');
+    const syncRetry = document.getElementById('photo-sync-retry');
+    const finalScore = gameState.score;
+    const shots = [spontaneous, posed].filter(Boolean);
+    syncStatus.textContent = shots.length ? 'Preparando las fotos para el celular…' : '';
+    syncRetry.hidden = true;
+    if (shots.length && PhotoShareClient.configured()) {
+        const syncRound = async () => {
+            syncRetry.hidden = true;
+            syncStatus.textContent = 'Sincronizando las dos fotos y el puntaje…';
+            try {
+                const results = await Promise.all(shots.map(image => PhotoShareClient.share({ image, score: finalScore, award: level ? awardNames[level] : '' })));
+                if (results.length === 2) await PhotoShareClient.registerRound(results[0], results[1], finalScore);
+                syncStatus.textContent = results.length === 2 ? 'Fotos y puntaje sincronizados · QR listo' : 'Una foto quedó disponible para QR';
+            } catch (error) {
+                console.warn('Ranking compartido no disponible', error);
+                syncStatus.textContent = 'Sin conexión o servicio no disponible. La descarga local sigue disponible.';
+                syncRetry.hidden = false;
+            }
+        };
+        syncRetry.onclick = () => { gameState.gallerySyncPromise = syncRound(); };
+        gameState.gallerySyncPromise = syncRound();
+    } else if (shots.length) syncStatus.textContent = 'Descarga local disponible';
     
     // Show game over screen
     gameOverScreen.style.display = 'flex';
@@ -1117,13 +1142,21 @@ async function showGallery() {
     let photos = [];
     try { photos = await GalleryStore.list(); }
     catch (error) { console.warn('Galería local no disponible', error); }
-    if (generation !== gameState.galleryGeneration || !photos.length || gameState.isGameActive || gameState.isCountingDown || gameState.isPhotoPhase) return;
+    let globalLeaders = [];
+    if (PhotoShareClient.configured()) {
+        try { globalLeaders = (await PhotoShareClient.leaders()).leaders.map(entry => ({ ...entry, framed: true, remote: true })); }
+        catch (error) { console.warn('Podio compartido no disponible', error); }
+    }
+    if (generation !== gameState.galleryGeneration || (!photos.length && !globalLeaders.length) || gameState.isGameActive || gameState.isCountingDown || gameState.isPhotoPhase) return;
     gameOverScreen.style.display = 'none';
     startScreen.style.display = 'none';
     galleryScreen.hidden = false;
     galleryAllPhotos = [...photos].sort((a, b) => b.id - a.id);
     gameState.galleryShotPhase = 0;
-    const { leaders, others } = GalleryStore.arrange(photos);
+    const localPodium = GalleryStore.arrange(photos).leaders;
+    const leaders = globalLeaders.length ? globalLeaders : localPodium;
+    const others = globalLeaders.length ? photos.filter(photo => !globalLeaders.some(leader =>
+        leader.score === photo.score && Math.abs(Date.parse(leader.created) - photo.created) < 120000)) : GalleryStore.arrange(photos).others;
     const leadersSection = document.createElement('section');
     leadersSection.className = 'gallery-leaders';
     const leadersTitle = document.createElement('h2');
@@ -1152,7 +1185,7 @@ async function showGallery() {
     let renderVersion = 0;
     const render = async () => {
         const version = ++renderVersion;
-        const { rotating } = GalleryStore.arrange(photos, offset);
+        const rotating = Array.from({ length: Math.min(3, others.length) }, (_, index) => others[(offset + index) % others.length]);
         const cards = await Promise.all(rotating.map(photo => createGalleryCard(photo)));
         if (version !== renderVersion || generation !== gameState.galleryGeneration || galleryScreen.hidden) return;
         rotationCards.replaceChildren(...cards);
@@ -1211,7 +1244,8 @@ async function createGalleryCard(photo, place = 0) {
         share.type = 'button';
         share.innerHTML = '▦ <span>AL CELULAR</span>';
         share.setAttribute('aria-label', `Lleva ${shot.label.toLowerCase()} al celular`);
-        tile.append(image, label, download, share);
+        if (photo.remote) { download.target = '_blank'; download.rel = 'noopener'; tile.append(image, label, download); }
+        else tile.append(image, label, download, share);
         pair.append(tile);
     }
     card.dataset.shotIndex = String(initialShot);
@@ -1266,6 +1300,7 @@ function onWindowResize() {
 async function init() {
     // Setup event listeners
     startButton.addEventListener('click', startGame);
+    document.getElementById('view-podium-button').addEventListener('click', () => { void showGallery(); });
     soundButton.addEventListener('click', () => {
         const enabled = ArcadeAudio.setEnabled(soundButton.getAttribute('aria-pressed') !== 'true');
         audioPreference = enabled;

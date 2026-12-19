@@ -144,12 +144,12 @@ async function upload(req: Request) {
   if (!validPhoto(bytes, file.type)) return fail(req, 'Formato de fotografía inválido.', 400);
   const token = await tokenFor(requestId);
   const { data: existing, error: existingError } = await admin.from('photo_shares')
-    .select('expires_at,token_hash').eq('request_id', requestId).maybeSingle();
+    .select('qr_expires_at,token_hash').eq('request_id', requestId).maybeSingle();
   if (existingError) throw existingError;
   if (existing) {
     if (existing.token_hash !== await sha256(token)) return fail(req, 'Identificador de foto ya utilizado.', 409);
-    if (Date.parse(existing.expires_at) <= Date.now()) return fail(req, 'El enlace anterior ya venció. Genera uno nuevo.', 410);
-    return json(req, { url: shareUrl(token), expiresAt: existing.expires_at, reused: true });
+    if (Date.parse(existing.qr_expires_at) <= Date.now()) return fail(req, 'El enlace anterior ya venció. Genera uno nuevo.', 410);
+    return json(req, { url: shareUrl(token), expiresAt: existing.qr_expires_at, reused: true });
   }
   if (!await takeRate(`upload-hour:${ipHash}`, 180, 3600) ||
       !await takeRate('upload-global-hour', 500, 3600) ||
@@ -169,7 +169,7 @@ async function upload(req: Request) {
   if (storageError) throw storageError;
   const { error: insertError } = await admin.from('photo_shares').insert({
     operator_id: null, request_id: requestId, token_hash: await sha256(token),
-    object_path: path, score, award, byte_size: bytes.length, expires_at: expiresAt
+    object_path: path, score, award, byte_size: bytes.length, expires_at: expiresAt, qr_expires_at: expiresAt
   });
   if (insertError) {
     await admin.storage.from(bucket).remove([path]);
@@ -189,15 +189,62 @@ async function resolvePhoto(req: Request) {
     return fail(req, 'Demasiadas solicitudes. Intenta más tarde.', 429);
   }
   const { data: row, error } = await admin.from('photo_shares')
-    .select('object_path,score,award,expires_at').eq('token_hash', await sha256(token)).maybeSingle();
+    .select('object_path,score,award,qr_expires_at').eq('token_hash', await sha256(token)).maybeSingle();
   if (error) throw error;
-  const secondsLeft = row ? Math.floor((Date.parse(row.expires_at) - Date.now()) / 1000) : 0;
+  const secondsLeft = row ? Math.floor((Date.parse(row.qr_expires_at) - Date.now()) / 1000) : 0;
   if (!row || secondsLeft < 1) return fail(req, 'Este recuerdo no está disponible o ya venció.', 404);
   const { data, error: signedError } = await admin.storage.from(bucket)
     .createSignedUrl(row.object_path, Math.min(120, secondsLeft));
   if (signedError || !data?.signedUrl) throw signedError || new Error('No signed URL');
   return json(req, { imageUrl: data.signedUrl, score: row.score, award: row.award,
-    expiresAt: row.expires_at });
+    expiresAt: row.qr_expires_at });
+}
+
+async function registerRound(req: Request) {
+  if (req.headers.get('origin') !== allowedOrigin) return fail(req, 'Origen no permitido.', 403);
+  const ipHash = await sha256(clientAddress(req));
+  if (!await takeRate(`round-minute:${ipHash}`, 6, 60) ||
+      !await takeRate(`round-hour:${ipHash}`, 45, 3600)) return fail(req, 'Demasiadas partidas registradas.', 429);
+  const body = await req.json().catch(() => ({}));
+  const token = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
+  const spontaneous = token(body.spontaneousToken);
+  const posed = token(body.posedToken);
+  const score = Number(body.score);
+  if (!spontaneous || !posed || spontaneous === posed || !Number.isSafeInteger(score) || score < 0 || score > 10000000) {
+    return fail(req, 'Datos de partida inválidos.', 400);
+  }
+  const { data, error } = await admin.rpc('register_game_round', {
+    p_spontaneous_hash: await sha256(spontaneous), p_posed_hash: await sha256(posed), p_score: score
+  });
+  if (error) return fail(req, 'No se pudo registrar la partida.', 400);
+  return json(req, { roundId: data }, 201);
+}
+
+async function leaders(req: Request) {
+  const ipHash = await sha256(clientAddress(req));
+  if (!await takeRate(`leaders-minute:${ipHash}`, 60, 60)) return fail(req, 'Intenta nuevamente en un minuto.', 429);
+  const { data: rounds, error } = await admin.from('game_rounds')
+    .select('id,score,created_at,spontaneous_share,posed_share')
+    .order('score', { ascending: false }).order('created_at', { ascending: true }).limit(3);
+  if (error) throw error;
+  const ids = (rounds || []).flatMap(round => [round.spontaneous_share, round.posed_share]);
+  if (!ids.length) return json(req, { leaders: [] });
+  const { data: shares, error: sharesError } = await admin.from('photo_shares')
+    .select('id,object_path').in('id', ids);
+  if (sharesError) throw sharesError;
+  const paths = new Map((shares || []).map(share => [share.id, share.object_path]));
+  const result = await Promise.all((rounds || []).map(async round => {
+    const images: Record<string, string> = {};
+    for (const [kind, id] of [['spontaneous', round.spontaneous_share], ['posed', round.posed_share]] as const) {
+      const path = paths.get(id);
+      if (!path) continue;
+      const { data, error: signedError } = await admin.storage.from(bucket).createSignedUrl(path, 3600);
+      if (signedError) throw signedError;
+      images[kind] = data.signedUrl;
+    }
+    return { id: round.id, score: round.score, created: round.created_at, images };
+  }));
+  return json(req, { leaders: result });
 }
 
 async function adminRoute(req: Request, action: string) {
@@ -284,6 +331,8 @@ Deno.serve(async req => {
   try {
     if (action === 'upload' && req.method === 'POST') return await upload(req);
     if (action === 'resolve' && req.method === 'POST') return await resolvePhoto(req);
+    if (action === 'register-round' && req.method === 'POST') return await registerRound(req);
+    if (action === 'leaders' && req.method === 'GET') return await leaders(req);
     if (action === 'public-config' && req.method === 'GET') {
       const prefs = await settings();
       return json(req, { qrEnabled: prefs.qr_enabled, jpegQuality: prefs.jpeg_quality });
