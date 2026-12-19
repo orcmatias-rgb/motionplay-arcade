@@ -9,7 +9,7 @@ const GalleryStore = (() => {
         return [
             { kind: 'spontaneous', label: 'Durante el juego', image: images.spontaneous, framed: !!entry.framed },
             { kind: 'posed', label: 'Foto final', image: images.posed, framed: !!entry.framed }
-        ].filter(photo => typeof photo.image === 'string' && photo.image.startsWith('data:image/'));
+        ].filter(photo => typeof photo.image === 'string' && (photo.image.startsWith('data:image/') || (entry.remote && photo.image.startsWith('https://'))));
     }
     function arrange(photos, offset = 0, rotatingSlots = 3) {
         const leaders = [...photos].sort(scoreOrder).slice(0, 3);

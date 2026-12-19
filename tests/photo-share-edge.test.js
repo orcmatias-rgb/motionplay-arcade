@@ -111,3 +111,21 @@ test('la función rechaza tokens inválidos y permite preflight del sitio autori
     assert.equal(preflight.status, 204);
     assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://example.github.io');
 });
+
+test('el registro del ranking exige dos enlaces de foto válidos', async () => {
+    const adminClient = {
+        rpc: async () => ({ data: true, error: null }),
+        auth: { getUser: async () => ({ data: { user: null }, error: null }) }
+    };
+    const run = handler(adminClient);
+    const base = 'https://project.supabase.co/functions/v1/photo-share/';
+    const invalid = await run(new Request(`${base}register-round`, {
+        method: 'POST', headers: { origin: 'https://example.github.io' },
+        body: JSON.stringify({ spontaneousToken: 'corto', posedToken: 'corto', score: 100 })
+    }));
+    assert.equal(invalid.status, 400);
+    const foreign = await run(new Request(`${base}leaders`, {
+        headers: { origin: 'https://otro-sitio.example' }
+    }));
+    assert.equal(foreign.status, 403);
+});
