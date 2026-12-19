@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { secondsRemaining, frenzyPhase, segmentDistance, swipeSegments, launch, motionScale } = require('../arcade-logic.js');
+const { secondsRemaining, frenzyPhase, segmentDistance, swipeSegments, launch, launchInterval, motionScale } = require('../arcade-logic.js');
 const config = require('../arcade-config.js');
 
 test('la partida dura 90 segundos y los frenesíes respetan sus ventanas', () => {
@@ -78,6 +78,16 @@ test('cámara lenta dura tres segundos y recupera la velocidad sin salto', () =>
     assert.ok(Math.abs(motionScale(end + config.slowRecoveryMs / 2, end, config.slowRecoveryMs) - .65) < 1e-9);
     assert.equal(motionScale(end + config.slowRecoveryMs, end, config.slowRecoveryMs), 1);
     assert.equal(motionScale(2000, 0), 1);
+});
+
+test('el mini frenesí dura tres segundos y usa la densidad del frenesí normal', () => {
+    assert.equal(config.speedSeconds, 3);
+    assert.equal(config.frenzySpawnMultiplier, 3);
+    assert.equal(launchInterval(900, false, 1, config.frenzySpawnMultiplier), 900);
+    assert.equal(launchInterval(900, true, 1, config.frenzySpawnMultiplier), 300);
+    // Si coincide con otro frenesí, la misma bandera activa impide multiplicar dos veces.
+    const scheduledFrenzy = true, miniFrenzy = true;
+    assert.equal(launchInterval(900, scheduledFrenzy || miniFrenzy, 1, config.frenzySpawnMultiplier), 300);
 });
 
 test('la racha sube cada cinco premios y se limita a x4', () => {

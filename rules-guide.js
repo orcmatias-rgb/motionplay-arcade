@@ -6,7 +6,7 @@ const RulesGuide = (() => {
         slow: () => `Objetos lentos · ${MotionPlayConfig.slowSeconds} s`,
         santa: () => 'Rescata los regalos visibles',
         rudolph: () => `Puntos x2 · ${MotionPlayConfig.rudolphSeconds} s`,
-        speed: () => `Más lanzamientos · ${MotionPlayConfig.speedSeconds} s`,
+        speed: () => `Lanzamientos x${MotionPlayConfig.frenzySpawnMultiplier} · ${MotionPlayConfig.speedSeconds} s`,
         guardian: () => 'Elimina enemigos visibles · no suma puntos',
         curse: () => `Trampa: solo enemigos · ${MotionPlayConfig.curseSeconds} s`
     };

@@ -264,7 +264,7 @@ const ChristmasObjects = (() => {
         { name:'Tiempo lento', points:0, color:0x9ceaff, make:slowPower, power:'slow' },
         { name:'Santa al rescate', points:0, color:0xffd780, make:santaPower, power:'santa' },
         { name:'Rudolph', points:0, color:0xff626e, make:rudolphPower, power:'rudolph' },
-        { name:'Velocidad x2', points:0, color:0x89dbff, make:speedPower, power:'speed' },
+        { name:'Mini frenesí', points:0, color:0x89dbff, make:speedPower, power:'speed' },
         { name:'Estrella guardiana', points:0, color:0xffe391, make:guardianPower, power:'guardian' },
         { name:'Eclipse de Musgo', points:0, color:0xe34b61, make:musgoCurse, power:'curse', negative:true }
     ];

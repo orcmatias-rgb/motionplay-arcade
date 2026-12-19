@@ -61,6 +61,10 @@ const ArcadeLogic = (() => {
         return 1;
     }
 
+    function launchInterval(baseMs, frenzyActive, motionScale, frenzyMultiplier) {
+        return baseMs / (frenzyActive ? frenzyMultiplier : 1) / motionScale;
+    }
+
     function streakMultiplier(hits, config) {
         return Math.min(config.streakMaxMultiplier, 1 + Math.floor(hits / config.streakStep));
     }
@@ -73,7 +77,7 @@ const ArcadeLogic = (() => {
         return Math.floor(random() * 6);
     }
 
-    return { durationMs, secondsRemaining, frenzyPhase, segmentDistance, swipeSegments, launch, chooseObjectIndex, motionScale, streakMultiplier };
+    return { durationMs, secondsRemaining, frenzyPhase, segmentDistance, swipeSegments, launch, launchInterval, chooseObjectIndex, motionScale, streakMultiplier };
 })();
 
 if (typeof module !== 'undefined') module.exports = ArcadeLogic;
