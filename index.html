@@ -29,6 +29,7 @@
             <div id="score-container">PUNTOS <span id="score">0</span></div>
             <div id="timer-container">TIEMPO <span id="timer">1:30</span></div>
         </div>
+        <div id="streak-status" aria-live="polite">RACHA <strong>0</strong> · SIGUIENTE X2 EN 5</div>
         <div id="power-banner" aria-live="polite"></div>
         <div id="photo-snapshot" aria-hidden="true"><span>📸 FOTO SORPRESA</span></div>
         <div id="visitor-message" role="status" aria-live="polite"></div>
@@ -52,7 +53,7 @@
                         <section class="rules-group rules-danger-group"><h2>⚠ EVITA · TRAMPAS Y PENALIZACIONES</h2><div id="rules-negative" class="rules-cards rules-negative"></div></section>
                     </div>
                     <div class="rules-howto">
-                        <div class="rules-hand"><span class="rules-step-icon">☝</span><div><strong>Mueve una mano frente a la cámara</strong><small>Desliza el dedo por las fichas. La partida comienza después de 3, 2, 1.</small></div></div>
+                        <div class="rules-hand"><span class="rules-step-icon">☝</span><div><strong>Mueve una mano frente a la cámara</strong><small>Desliza el dedo por las fichas. Cada 5 premios seguidos sube la racha: X2, X3 y X4. Las trampas la reinician. Inicio: 3, 2, 1.</small></div></div>
                         <div class="rules-photo"><svg viewBox="0 0 76 56" role="img" aria-label="Rostro y hombros centrados dentro de la cámara"><rect x="2" y="2" width="72" height="52" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="22" r="9" fill="currentColor"/><path d="M19 47c2-11 10-16 19-16s17 5 19 16" fill="currentColor"/></svg><div><strong>Al terminar, prepárate para la foto</strong><small>Habrá una foto sorpresa. Para la foto final, centra rostro y hombros, mira al lente y sonríe durante la cuenta de 5 segundos. Podrás descargar ambas.</small></div></div>
                     </div>
                 </div>
@@ -129,8 +130,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 
-<script src="arcade-config.js?v=power-photo-1"></script>
-<script src="arcade-logic.js?v=power-photo-1"></script>
+<script src="arcade-config.js?v=streak-1"></script>
+<script src="arcade-logic.js?v=streak-1"></script>
 <script src="hand-lock.js?v=local-perf-1"></script>
 <script src="gallery-store.js?v=local-gallery-1"></script>
 <script src="photo-souvenir.js?v=souvenir-1"></script>
@@ -141,6 +142,6 @@
 <script src="photo-share-config.js"></script>
 <script src="photo-share-client.js?v=frenzy-qr-1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="game.js?v=power-photo-1"></script>
+<script src="game.js?v=streak-1"></script>
 <script src="photo-share-ui.js?v=frenzy-qr-1"></script>
 </html>

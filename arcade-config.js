@@ -13,6 +13,8 @@ const MotionPlayConfig = Object.freeze({
     negativeChance: 0.16,
     donMusgoShare: 0.4,
     powerChance: 0.08,
+    streakStep: 5,
+    streakMaxMultiplier: 4,
     slowSeconds: 3,
     slowRecoveryMs: 600,
     curseSeconds: 2,

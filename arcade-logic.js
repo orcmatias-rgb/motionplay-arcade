@@ -44,6 +44,10 @@ const ArcadeLogic = (() => {
         return 1;
     }
 
+    function streakMultiplier(hits, config) {
+        return Math.min(config.streakMaxMultiplier, 1 + Math.floor(hits / config.streakStep));
+    }
+
     function chooseObjectIndex(config, random = Math.random, negativeOnly = false) {
         if (negativeOnly) return random() < config.donMusgoShare ? 7 : 6;
         const roll = random();
@@ -52,7 +56,7 @@ const ArcadeLogic = (() => {
         return Math.floor(random() * 6);
     }
 
-    return { durationMs, secondsRemaining, frenzyPhase, segmentDistance, launch, chooseObjectIndex, motionScale };
+    return { durationMs, secondsRemaining, frenzyPhase, segmentDistance, launch, chooseObjectIndex, motionScale, streakMultiplier };
 })();
 
 if (typeof module !== 'undefined') module.exports = ArcadeLogic;

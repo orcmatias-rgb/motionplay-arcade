@@ -57,3 +57,10 @@ test('cámara lenta dura tres segundos y recupera la velocidad sin salto', () =>
     assert.equal(motionScale(end + config.slowRecoveryMs, end, config.slowRecoveryMs), 1);
     assert.equal(motionScale(2000, 0), 1);
 });
+
+test('la racha sube cada cinco premios y se limita a x4', () => {
+    const { streakMultiplier } = require('../arcade-logic.js');
+    for (const [hits, expected] of [[0,1],[4,1],[5,2],[9,2],[10,3],[14,3],[15,4],[30,4]]) {
+        assert.equal(streakMultiplier(hits, config), expected);
+    }
+});

@@ -55,6 +55,7 @@ const gameCanvas = document.getElementById('game-canvas');
 const handCanvas = document.getElementById('hand-canvas');
 const handCtx = handCanvas.getContext('2d');
 const scoreElement = document.getElementById('score');
+const streakStatus = document.getElementById('streak-status');
 const timerElement = document.getElementById('timer');
 const handStatusElement = document.getElementById('hand-status');
 const handPointerElement = document.getElementById('hand-pointer');
@@ -565,6 +566,14 @@ function checkCollisions() {
 }
 
 // Handle fruit slicing
+function updateStreakStatus() {
+    const hits = gameState.combo;
+    const multiplier = ArcadeLogic.streakMultiplier(hits, MotionPlayConfig);
+    const remaining = MotionPlayConfig.streakStep - hits % MotionPlayConfig.streakStep;
+    streakStatus.innerHTML = `RACHA <strong>${hits}</strong> · ${multiplier > 1 ? `X${multiplier}` : `SIGUIENTE X2 EN ${remaining}`}${multiplier < MotionPlayConfig.streakMaxMultiplier && multiplier > 1 ? ` · SIGUIENTE EN ${remaining}` : ''}`;
+    streakStatus.classList.toggle('active', multiplier > 1);
+}
+
 function sliceFruit(fruit) {
     // Mark as sliced
     fruit.sliced = true;
@@ -573,36 +582,37 @@ function sliceFruit(fruit) {
     createFruitExplosion(fruit);
     if (fruit.type.power) {
         triggerPower(fruit.type.power);
-        if (fruit.type.negative) gameState.combo = 0;
+        if (fruit.type.negative) { gameState.combo = 0; updateStreakStatus(); }
         showImpact(fruit, !!fruit.type.negative);
         removeGameObject(fruit.mesh);
         return;
     }
     
     // Rescue points and visible penalty for a hostile object.
-    const doubled = fruit.type.points > 0 && performance.now() < gameState.rudolphUntil;
-    const points = doubled ? fruit.type.points * 2 : fruit.type.points;
+    const positive = fruit.type.points > 0;
+    if (positive) gameState.combo++;
+    else gameState.combo = 0;
+    const streak = ArcadeLogic.streakMultiplier(gameState.combo, MotionPlayConfig);
+    const doubled = positive && performance.now() < gameState.rudolphUntil;
+    const points = positive ? fruit.type.points * streak * (doubled ? 2 : 1) : fruit.type.points;
     gameState.score = Math.max(0, gameState.score + points);
     scoreElement.textContent = gameState.score;
     const notice = document.getElementById('hit-notice');
-    notice.textContent = `${points > 0 ? '+' : ''}${points}${doubled ? ' X2' : ''} · ${fruit.type.name}`;
+    notice.textContent = `${points > 0 ? '+' : ''}${points}${streak > 1 && positive ? ` · RACHA X${streak}` : ''}${doubled ? ' · RUDOLPH X2' : ''} · ${fruit.type.name}`;
     notice.classList.toggle('danger', !!fruit.type.negative);
-    notice.classList.toggle('golden', doubled);
+    notice.classList.toggle('golden', doubled || (positive && streak > 1));
     notice.classList.remove('show');
     void notice.offsetWidth;
     notice.classList.add('show');
     if (fruit.type.negative) {
-        gameState.combo = 0;
+        updateStreakStatus();
         ArcadeAudio.danger(fruit.type.kind);
         showImpact(fruit, true, fruit.type.kind);
     } else {
-        const now = performance.now();
-        gameState.combo = now - gameState.lastHitTime < 2200 ? gameState.combo + 1 : 1;
-        gameState.lastHitTime = now;
+        updateStreakStatus();
         ArcadeAudio.rescue(fruit.type.name, fruit.type.special, doubled);
-        if (gameState.combo >= 3 && gameState.combo % 3 === 0) {
+        if (gameState.combo % MotionPlayConfig.streakStep === 0 && streak > 1 && gameState.combo <= MotionPlayConfig.streakStep * (MotionPlayConfig.streakMaxMultiplier - 1)) {
             ArcadeAudio.combo(gameState.combo);
-            notice.textContent += ` · COMBO ${gameState.combo}`;
         }
         showImpact(fruit, false);
     }
@@ -621,7 +631,7 @@ function triggerPower(kind) {
         gameState.fruits.forEach(object => {
             if (object.sliced || object.type.negative || object.type.power) return;
             object.sliced = true;
-            const points = now < gameState.rudolphUntil ? object.type.points * 2 : object.type.points;
+            const points = object.type.points * ArcadeLogic.streakMultiplier(gameState.combo, MotionPlayConfig) * (now < gameState.rudolphUntil ? 2 : 1);
             gameState.score += points;
             createFruitExplosion(object);
             removeGameObject(object.mesh);
@@ -648,6 +658,7 @@ function triggerPower(kind) {
     } else if (kind === 'curse') {
         gameState.curseUntil = now + MotionPlayConfig.curseSeconds * 1000;
         gameState.combo = 0;
+        updateStreakStatus();
         gameState.powerMessage = '⚠ ECLIPSE DE MUSGO · ¡SOLO ENEMIGOS!';
     }
     gameState.powerMessageUntil = now + 2200;
@@ -944,6 +955,7 @@ function beginGame() {
     gameState.rudolphUntil = 0;
     gameState.curseUntil = 0;
     gameState.combo = 0;
+    updateStreakStatus();
     gameState.lastHitTime = 0;
     gameState.powerMessageUntil = 0;
     gameState.hadTimedPower = false;

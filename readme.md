@@ -73,3 +73,7 @@ La foto sorpresa confirmada muestra un aviso breve junto al sonido del obturador
 ## Panel de reglas
 
 Las fichas se presentan en tres franjas completas y separadas por color: seis premios, cinco poderes y tres trampas o penalizaciones. Cada tarjeta conserva la miniatura del modelo del juego, su nombre y su efecto o puntaje; carbón y Don Musgo usan sus retratos. El Eclipse de Musgo muestra ahora su modelo 3D en la guía. En pantallas anchas se ve toda la guía de una vez y en pantallas angostas se reorganiza en menos columnas con desplazamiento vertical.
+
+## Racha de premios
+
+Cada premio positivo cortado aumenta la racha; no hay límite de tiempo entre aciertos. En el quinto premio se activa X2, en el décimo X3 y en el decimoquinto X4. X4 es el máximo. El multiplicador afecta los puntos de los premios y los regalos rescatados automáticamente por Santa, pero ese rescate no aumenta el contador de la racha. Rudolph duplica adicionalmente los puntos mientras su poder está activo. Tocar carbón, Don Musgo o Eclipse de Musgo reinicia la racha. Las fichas de poder no suman aciertos. El paso y el límite están en `arcade-config.js`.
