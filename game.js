@@ -26,6 +26,7 @@ const gameState = {
     galleryTimer: null,
     galleryRotation: null,
     galleryPhotoRotation: null,
+    galleryRefreshTimer: null,
     galleryGeneration: 0,
     galleryShotPhase: 0,
     visitorTimer: null,
@@ -198,9 +199,13 @@ function queueVisitor(delay = 6000 + Math.random() * 4000) {
 }
 
 function visibleGameSize() {
-    const height = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    return { width: height * camera.aspect, height };
+    if (!cachedGameView) {
+        const height = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        cachedGameView = { width: height * camera.aspect, height };
+    }
+    return cachedGameView;
 }
+let cachedGameView = null;
 
 // Three.js setup
 const scene = new THREE.Scene();
@@ -245,6 +250,7 @@ particleMesh.frustumCulled = false;
 particleMesh.count = 0;
 scene.add(particleMesh);
 const particleTransform = new THREE.Object3D();
+const particleColorSlots = [];
 // Add ?perf=1 locally to report the cost of each part of a real camera session.
 const profileEnabled = new URLSearchParams(location.search).has('perf');
 const profile = { frames: 0, started: performance.now(), frameTimes: [], handMs: 0, handCalls: 0,
@@ -284,6 +290,7 @@ function isMobileDevice() {
 
 // MediaPipe Hands setup
 let hands;
+let lastIdleHandFrame = 0;
 
 async function setupHandTracking() {
     hands = new Hands({
@@ -313,6 +320,12 @@ async function setupHandTracking() {
     
     const camera = new Camera(videoElement, {
         onFrame: async () => {
+            if (document.hidden) return;
+            if (!gameState.isGameActive && !gameState.isCountingDown) {
+                const now = performance.now();
+                if (now - lastIdleHandFrame < 80) return;
+                lastIdleHandFrame = now;
+            }
             const handStart = profileEnabled ? performance.now() : 0;
             await hands.send({image: videoElement});
             if (profileEnabled) { profile.handMs += performance.now() - handStart; profile.handCalls++; }
@@ -420,29 +433,16 @@ function createBladeTrail(x1, y1, x2, y2) {
     trail.style.transform = `rotate(${angle}rad)`;
     
     gameContainer.appendChild(trail);
-    gameState.bladeTrails.push({
-        element: trail,
-        timestamp: Date.now()
-    });
+    const entry = { element: trail };
+    gameState.bladeTrails.push(entry);
+    const removeTrail = () => {
+        trail.remove();
+        const index = gameState.bladeTrails.indexOf(entry);
+        if (index !== -1) gameState.bladeTrails.splice(index, 1);
+    };
+    trail.addEventListener('animationend', removeTrail, { once: true });
+    setTimeout(removeTrail, 450); // Also retire trails if animations are paused.
     if (gameState.bladeTrails.length > 18) gameState.bladeTrails.shift().element.remove();
-}
-
-// Update and remove blade trails
-function updateBladeTrails() {
-    const now = Date.now();
-    
-    gameState.bladeTrails = gameState.bladeTrails.filter(trail => {
-        const age = now - trail.timestamp;
-        const trailDuration = 350; // Increased from 200 to 350ms for longer lasting trail
-        
-        if (age > trailDuration) {
-            trail.element.remove();
-            return false;
-        } else {
-            trail.element.style.opacity = 1 - (age / trailDuration);
-            return true;
-        }
-    });
 }
 
 // Spawn a new fruit
@@ -483,9 +483,9 @@ function spawnFruit() {
 // Update game objects
 function updateObjects(deltaTime) {
     const bottom = -visibleGameSize().height / 2 - 3;
-    // Update fruits
-    gameState.fruits = gameState.fruits.filter(fruit => {
-        if (fruit.sliced) return false;
+    let visible = 0;
+    for (const fruit of gameState.fruits) {
+        if (fruit.sliced) continue;
         // Apply gravity
         fruit.velocity.y -= 8.0 * deltaTime; // Reduced from 9.8 to 8.0 (less gravity)
         
@@ -506,17 +506,18 @@ function updateObjects(deltaTime) {
             }
             
             removeGameObject(fruit.mesh);
-            return false;
+            continue;
         }
-        
-        return true;
-    });
+        gameState.fruits[visible++] = fruit;
+    }
+    gameState.fruits.length = visible;
 }
 
 // Update explosion particles
 function updateParticles(deltaTime) {
     const now = performance.now();
     let visible = 0;
+    let colorsChanged = false;
     for (const particle of gameState.particles) {
         const age = now - particle.createTime;
         if (age > particle.lifetime) continue;
@@ -531,14 +532,18 @@ function updateParticles(deltaTime) {
         particleTransform.scale.setScalar(particle.size * Math.max(.05, 1 - age / particle.lifetime));
         particleTransform.updateMatrix();
         particleMesh.setMatrixAt(visible, particleTransform.matrix);
-        particleMesh.setColorAt(visible, particle.color);
+        if (particleColorSlots[visible] !== particle.color) {
+            particleMesh.setColorAt(visible, particle.color);
+            particleColorSlots[visible] = particle.color;
+            colorsChanged = true;
+        }
         gameState.particles[visible++] = particle;
     }
     gameState.particles.length = visible;
     particleMesh.count = visible;
     if (visible) {
         particleMesh.instanceMatrix.needsUpdate = true;
-        particleMesh.instanceColor.needsUpdate = true;
+        if (colorsChanged) particleMesh.instanceColor.needsUpdate = true;
     }
 }
 
@@ -876,7 +881,7 @@ function gameLoop(timestamp) {
         const interval = gameState.spawnInterval * (timestamp < gameState.speedUntil ? .55 : 1) / (frenzyActive ? MotionPlayConfig.frenzySpawnMultiplier : 1) / motionScale;
         let sectionStart = profileEnabled ? performance.now() : 0;
         if (timestamp - gameState.lastSpawnTime > interval) {
-            if (gameState.fruits.filter(fruit => !fruit.sliced).length < MotionPlayConfig.frenzyMaxObjects) spawnObject();
+            if (gameState.fruits.length < MotionPlayConfig.frenzyMaxObjects) spawnObject();
             gameState.lastSpawnTime = timestamp;
             
             // Gradually decrease spawn interval for increased difficulty
@@ -889,7 +894,6 @@ function gameLoop(timestamp) {
         if (profileEnabled) { profile.updateMs += performance.now() - sectionStart; sectionStart = performance.now(); }
         checkCollisions();
         if (profileEnabled) { profile.collisionMs += performance.now() - sectionStart; sectionStart = performance.now(); }
-        updateBladeTrails();
         updatePowerBanner(timestamp);
         if (profileEnabled) { profile.uiMs += performance.now() - sectionStart; sectionStart = performance.now(); }
         
@@ -928,6 +932,7 @@ function startGame() {
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
     clearInterval(gameState.galleryPhotoRotation);
+    clearTimeout(gameState.galleryRefreshTimer);
     clearInterval(gameState.photoCountdownTimer);
     photoStage.hidden = true;
     photoSnapshot.classList.remove('visible');
@@ -1150,6 +1155,7 @@ function showWelcome() {
     clearTimeout(gameState.galleryTimer);
     clearInterval(gameState.galleryRotation);
     clearInterval(gameState.galleryPhotoRotation);
+    clearTimeout(gameState.galleryRefreshTimer);
     galleryScreen.hidden = true;
     galleryAllPanel.hidden = true;
     gameOverScreen.style.display = 'none';
@@ -1166,6 +1172,7 @@ async function showGallery() {
     ArcadeAudio.setState('menu');
     clearInterval(gameState.galleryRotation);
     clearInterval(gameState.galleryPhotoRotation);
+    clearTimeout(gameState.galleryRefreshTimer);
     await gameState.gallerySavePromise;
     let photos = [];
     try { photos = await GalleryStore.list(); }
@@ -1196,6 +1203,12 @@ async function showGallery() {
     leaderCards.append(...pinnedCards);
     leadersSection.append(leadersTitle, leaderCards);
     galleryPhotos.replaceChildren(leadersSection);
+    if (globalLeaders.length) {
+        // Signed podium links expire after one hour. Refresh while the attract screen stays open.
+        gameState.galleryRefreshTimer = setTimeout(() => {
+            if (!galleryScreen.hidden && !gameState.isGameActive) void showGallery();
+        }, 30 * 60 * 1000);
+    }
     gameState.galleryPhotoRotation = setInterval(() => {
         gameState.galleryShotPhase++;
         galleryPhotos.querySelectorAll('.gallery-card-row figure').forEach(card => switchGalleryShot(card));
@@ -1317,6 +1330,7 @@ function onWindowResize() {
     const width = gameContainer.clientWidth, height = gameContainer.clientHeight;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    cachedGameView = null;
     renderer.setSize(width, height);
     
     // Update hand canvas dimensions

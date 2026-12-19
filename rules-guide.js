@@ -7,8 +7,8 @@ const RulesGuide = (() => {
         santa: () => 'Rescata los regalos visibles',
         rudolph: () => `Puntos x2 · ${MotionPlayConfig.rudolphSeconds} s`,
         speed: () => `Más lanzamientos · ${MotionPlayConfig.speedSeconds} s`,
-        guardian: () => 'Elimina enemigos visibles · 0 pts',
-        curse: () => `Solo enemigos · ${MotionPlayConfig.curseSeconds} s · 0 pts`
+        guardian: () => 'Elimina enemigos visibles · no suma puntos',
+        curse: () => `Trampa: solo enemigos · ${MotionPlayConfig.curseSeconds} s`
     };
 
     function createCard(type, index) {
