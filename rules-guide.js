@@ -6,7 +6,7 @@ const RulesGuide = (() => {
         slow: () => `Objetos lentos · ${MotionPlayConfig.slowSeconds} s`,
         santa: () => 'Rescata los regalos visibles',
         rudolph: () => `Puntos x2 · ${MotionPlayConfig.rudolphSeconds} s`,
-        speed: () => `Más lanzamientos · ${MotionPlayConfig.speedSeconds} s`,
+        speed: () => `Lanzamientos x${MotionPlayConfig.frenzySpawnMultiplier} · ${MotionPlayConfig.speedSeconds} s`,
         guardian: () => 'Elimina enemigos visibles · no suma puntos',
         curse: () => `Trampa: solo enemigos · ${MotionPlayConfig.curseSeconds} s`
     };
@@ -14,6 +14,14 @@ const RulesGuide = (() => {
     function createCard(type, index) {
         const card = document.createElement('article');
         card.className = `rules-card ${type.negative ? 'rules-card-danger' : type.power ? 'rules-card-power' : 'rules-card-positive'}`;
+        if (type.power === 'curse') {
+            card.classList.add('rules-card-curse');
+            const dangerMark = document.createElement('span');
+            dangerMark.className = 'rules-danger-mark';
+            dangerMark.textContent = '⚠ EVITA';
+            dangerMark.setAttribute('aria-hidden', 'true');
+            card.append(dangerMark);
+        }
         const preview = document.createElement('div');
         preview.className = 'rules-preview';
         const fallback = document.createElement('span');

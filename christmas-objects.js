@@ -36,6 +36,34 @@ const ChristmasObjects = (() => {
     };
     const musgoMaterial = portrait('don-musgo.png');
     const coalMaterial = portrait('coal-premium.png');
+    function hazardTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(64, 64);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#211c2b';
+        ctx.fillRect(-44, -44, 88, 88);
+        ctx.fillStyle = '#e94258';
+        ctx.fillRect(-34, -34, 68, 68);
+        ctx.strokeStyle = '#ffbd86';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(-34, -34, 68, 68);
+        ctx.rotate(-Math.PI / 4);
+        ctx.fillStyle = '#fff3d9';
+        ctx.fillRect(-6, -34, 12, 46);
+        ctx.beginPath(); ctx.arc(0, 27, 7, 0, Math.PI * 2); ctx.fill();
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.encoding = THREE.sRGBEncoding;
+        return texture;
+    }
+    const hazardBadgeMaterial = new THREE.SpriteMaterial({ map: hazardTexture(), transparent: true, depthWrite: false });
+    function hazardBadge(group, x, y, size) {
+        const badge = new THREE.Sprite(hazardBadgeMaterial);
+        badge.position.set(x, y, .65);
+        badge.scale.set(size, size, 1);
+        group.add(badge);
+    }
     const add = (group, geometry, mat, x = 0, y = 0, z = 0) => {
         const mesh = new THREE.Mesh(geometry, mat);
         mesh.position.set(x, y, z); group.add(mesh); return mesh;
@@ -210,14 +238,18 @@ const ChristmasObjects = (() => {
         return g;
     }
     function musgoCurse() {
-        const g = medallion(dark, ruby);
-        raisedStar(g, 0, .02, .46, .78, pine);
-        gem(g, 0, .03, .68, ruby, .29);
-        for (const side of [-1, 1]) {
-            const thorn = add(g, new THREE.ConeGeometry(.17, .54, 6), dark, side * .96, .7, .38);
-            thorn.rotation.z = side * .5;
-            gem(g, side * .7, -.7, .48, ruby, .11);
+        const g = new THREE.Group();
+        cylinder(g, 1.23, 1.23, .54, dark, 0, 0, 0, 18).rotation.x = Math.PI / 2;
+        torus(g, 1.23, .17, ruby, 0, 0, .34);
+        torus(g, .88, .065, red, 0, 0, .38);
+        for (const angle of [-Math.PI / 4, Math.PI / 4]) {
+            roundedBox(g, .24, 1.65, .15, .04, ruby, 0, 0, .47).rotation.z = angle;
         }
+        for (const side of [-1, 1]) {
+            const thorn = add(g, new THREE.ConeGeometry(.19, .7, 5), dark, side * .98, .72, .38);
+            thorn.rotation.z = side * .5;
+        }
+        hazardBadge(g, .91, -.94, .68);
         return g;
     }
     const types = [
@@ -232,9 +264,9 @@ const ChristmasObjects = (() => {
         { name:'Tiempo lento', points:0, color:0x9ceaff, make:slowPower, power:'slow' },
         { name:'Santa al rescate', points:0, color:0xffd780, make:santaPower, power:'santa' },
         { name:'Rudolph', points:0, color:0xff626e, make:rudolphPower, power:'rudolph' },
-        { name:'Velocidad x2', points:0, color:0x89dbff, make:speedPower, power:'speed' },
+        { name:'Mini frenesí', points:0, color:0x89dbff, make:speedPower, power:'speed' },
         { name:'Estrella guardiana', points:0, color:0xffe391, make:guardianPower, power:'guardian' },
-        { name:'Eclipse de Musgo', points:0, color:0x9b405b, make:musgoCurse, power:'curse', negative:true }
+        { name:'Eclipse de Musgo', points:0, color:0xe34b61, make:musgoCurse, power:'curse', negative:true }
     ];
     // Clones keep the same geometry and materials. Extrusions are built once per type,
     // including the models used by the rules screen, instead of on every launch.
