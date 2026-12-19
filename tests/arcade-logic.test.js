@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { secondsRemaining, frenzyPhase, segmentDistance, launch, motionScale } = require('../arcade-logic.js');
+const { secondsRemaining, frenzyPhase, segmentDistance, swipeSegments, launch, motionScale } = require('../arcade-logic.js');
 const config = require('../arcade-config.js');
 
 test('la partida dura 90 segundos y los frenesíes respetan sus ventanas', () => {
@@ -20,6 +20,28 @@ test('el corte detecta objetos atravesados entre dos muestras', () => {
     assert.equal(segmentDistance({x:50,y:50}, {x:0,y:50}, {x:100,y:50}), 0);
     assert.equal(segmentDistance({x:50,y:100}, {x:0,y:50}, {x:100,y:50}), 50);
     assert.equal(segmentDistance({x:120,y:50}, {x:0,y:50}, {x:100,y:50}), 20);
+});
+
+test('conserva giros rápidos entre fotogramas sin inventar un corte diagonal', () => {
+    const samples = [
+        { x: .1, y: .1, at: 100 },
+        { x: .5, y: .1, at: 120 },
+        { x: .5, y: .5, at: 140 }
+    ];
+    const { segments, anchor } = swipeSegments(samples, null, 100, 100, 6);
+    assert.equal(segments.length, 2);
+    assert.equal(anchor, samples[2]);
+    assert.equal(Math.min(...segments.map(({ start, end }) => segmentDistance({ x: 30, y: 30 }, start, end))), 20);
+    assert.equal(Math.min(...segments.map(({ start, end }) => segmentDistance({ x: 50, y: 30 }, start, end))), 0);
+});
+
+test('ignora saltos después de perder la mano y acumula movimientos pequeños', () => {
+    const first = { x: .1, y: .1, at: 100 };
+    const next = { x: .9, y: .9, at: 400 };
+    const result = swipeSegments([next], first, 100, 100, 6);
+    assert.equal(result.segments.length, 0);
+    const small = swipeSegments([{ x: .92, y: .9, at: 420 }, { x: .98, y: .9, at: 440 }], result.anchor, 100, 100, 6);
+    assert.equal(small.segments.length, 1);
 });
 
 test('trayectorias llegan a alturas variadas y permanecen en el área visible', () => {

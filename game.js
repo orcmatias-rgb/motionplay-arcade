@@ -11,8 +11,7 @@ const gameState = {
     handLandmarks: null,
     fingerTip: { x: 0, y: 0, z: 0 },
     prevFingerTip: null,
-    handSample: 0,
-    checkedHandSample: 0,
+    pendingHandSamples: [],
     swipeAnchor: null,
     startTime: 0,
     captureTime: 0,
@@ -345,19 +344,27 @@ function onHandResults(results) {
         : { state: results.multiHandLandmarks?.length ? 'active' : 'searching', landmarks: results.multiHandLandmarks?.[0] };
 
     if (tracked.state === 'active') {
+        const hadHand = Boolean(gameState.handLandmarks);
         gameState.handLandmarks = tracked.landmarks;
         
         drawHandLandmarks(tracked.landmarks);
         
         // Always track index finger tip for gameplay (landmark 8)
         const indexTip = gameState.handLandmarks[8];
-        gameState.prevFingerTip = gameState.handSample ? { ...gameState.fingerTip } : null;
+        gameState.prevFingerTip = hadHand ? { ...gameState.fingerTip } : null;
         gameState.fingerTip = {
-            x: 1 - indexTip.x,  // Mirror the x coordinate
-            y: indexTip.y,
+            x: Math.max(0, Math.min(1, 1 - indexTip.x)),  // Mirror the x coordinate
+            y: Math.max(0, Math.min(1, indexTip.y)),
             z: indexTip.z
         };
-        gameState.handSample++;
+        if (gameState.isGameActive) {
+            // A bounded queue avoids losing fast turns when rendering briefly slows down.
+            if (gameState.pendingHandSamples.length >= 12) {
+                gameState.pendingHandSamples.length = 0;
+                gameState.swipeAnchor = null;
+            }
+            gameState.pendingHandSamples.push({ ...gameState.fingerTip, at: performance.now() });
+        }
         handStatusElement.textContent = 'MANO DETECTADA';
         handStatusElement.classList.add('detected');
         handPointerElement.style.display = 'block';
@@ -383,8 +390,7 @@ function onHandResults(results) {
     } else {
         gameState.handLandmarks = null;
         gameState.prevFingerTip = null;
-        gameState.handSample = 0;
-        gameState.checkedHandSample = 0;
+        gameState.pendingHandSamples.length = 0;
         gameState.swipeAnchor = null;
         handStatusElement.textContent = tracked.state === 'waiting' ? 'ESPERANDO TU MANO' : 'BUSCANDO MANO';
         handStatusElement.classList.remove('detected');
@@ -549,19 +555,17 @@ function updateParticles(deltaTime) {
 
 // Check collisions between hand and objects
 function checkCollisions() {
-    if (!gameState.handLandmarks || gameState.checkedHandSample === gameState.handSample) return;
-    gameState.checkedHandSample = gameState.handSample;
+    if (!gameState.handLandmarks || !gameState.pendingHandSamples.length) return;
     const now = performance.now();
-    if (!gameState.swipeAnchor || now - gameState.swipeAnchor.at > 250) {
-        gameState.swipeAnchor = { ...gameState.fingerTip, at: now };
-        return;
-    }
     const width = gameContainer.clientWidth, height = gameContainer.clientHeight;
-    const start = { x: gameState.swipeAnchor.x * width, y: gameState.swipeAnchor.y * height };
-    const end = { x: gameState.fingerTip.x * width, y: gameState.fingerTip.y * height };
     const speed = now < gameState.speedUntil;
-    if (Math.hypot(end.x - start.x, end.y - start.y) < MotionPlayConfig.minimumSwipeDistancePixels * (speed ? .5 : 1)) return;
-    gameState.swipeAnchor = { ...gameState.fingerTip, at: now };
+    const { segments, anchor } = ArcadeLogic.swipeSegments(
+        gameState.pendingHandSamples, gameState.swipeAnchor, width, height,
+        MotionPlayConfig.minimumSwipeDistancePixels * (speed ? .5 : 1)
+    );
+    gameState.pendingHandSamples.length = 0;
+    gameState.swipeAnchor = anchor;
+    if (!segments.length) return;
     const view = visibleGameSize();
     gameState.fruits.forEach(fruit => {
         if (fruit.sliced) return;
@@ -569,7 +573,7 @@ function checkCollisions() {
             x: (fruit.mesh.position.x / view.width + .5) * width,
             y: (.5 - fruit.mesh.position.y / view.height) * height
         };
-        if (ArcadeLogic.segmentDistance(point, start, end) <= MotionPlayConfig.hitRadiusPixels * (speed ? 1.8 : 1)) sliceFruit(fruit);
+        if (segments.some(({ start, end }) => ArcadeLogic.segmentDistance(point, start, end) <= MotionPlayConfig.hitRadiusPixels * (speed ? 1.8 : 1))) sliceFruit(fruit);
     });
 }
 
@@ -981,6 +985,7 @@ function beginGame() {
     gameState.spawnInterval = gameState.defaultSpawnInterval;  // Use default value
     gameState.lastFrameTime = 0;
     gameState.swipeAnchor = null;
+    gameState.pendingHandSamples.length = 0;
     gameState.frameCount = 0;  // Reset frame counter
     gameState.slowUntil = 0;
     gameState.speedUntil = 0;

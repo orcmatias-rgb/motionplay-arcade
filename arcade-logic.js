@@ -27,6 +27,23 @@ const ArcadeLogic = (() => {
         return Math.hypot(point.x - (start.x + dx * t), point.y - (start.y + dy * t));
     }
 
+    // Preserve each camera movement even when several samples arrive before a render frame.
+    function swipeSegments(samples, anchor, width, height, minimumDistance, maxGapMs = 250) {
+        const segments = [];
+        for (const sample of samples) {
+            if (!anchor || sample.at - anchor.at > maxGapMs) {
+                anchor = sample;
+                continue;
+            }
+            const start = { x: anchor.x * width, y: anchor.y * height };
+            const end = { x: sample.x * width, y: sample.y * height };
+            if (Math.hypot(end.x - start.x, end.y - start.y) < minimumDistance) continue;
+            segments.push({ start, end });
+            anchor = sample;
+        }
+        return { segments, anchor };
+    }
+
     function launch(view, random = Math.random) {
         const gravity = 8;
         const spawnY = -view.height / 2 - 1.5;
@@ -56,7 +73,7 @@ const ArcadeLogic = (() => {
         return Math.floor(random() * 6);
     }
 
-    return { durationMs, secondsRemaining, frenzyPhase, segmentDistance, launch, chooseObjectIndex, motionScale, streakMultiplier };
+    return { durationMs, secondsRemaining, frenzyPhase, segmentDistance, swipeSegments, launch, chooseObjectIndex, motionScale, streakMultiplier };
 })();
 
 if (typeof module !== 'undefined') module.exports = ArcadeLogic;
